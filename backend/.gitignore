@@ -31,8 +31,3 @@ build/
 
 ### VS Code ###
 .vscode/
-
-### project ##
-.env
-.env.*
-!.env.example
