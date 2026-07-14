@@ -2,7 +2,7 @@
 
 ## Thiết kế kiến trúc
 
-*Kiến trúc:** Modular Monolith  
+**Kiến trúc:** Modular Monolith  
 **Backend:** Java Spring Boot  
 **Frontend:** React + Vite  
 **Cơ sở dữ liệu:** MySQL  
@@ -38,8 +38,8 @@ Tài liệu mô tả kiến trúc kỹ thuật chuẩn của hệ thống, gồm
 | ID     | Quyết định                                  | Nội dung                                                                                       |
 | ------ | ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | ADR-01 | Modular Monolith                            | Toàn bộ chức năng chạy trong một ứng dụng Spring Boot nhưng được tách thành các module độc lập |
-| ADR-02 | Package-by-feature                          | Mỗi chức năng có Controller, DTO, Service, Domain và Repository riêng                          |
-| ADR-03 | Authorization ở service layer               | Mọi quyền truy cập được kiểm tra trước khi thực hiện nghiệp vụ                                 |
+| ADR-02 | Package-by-feature                          | Mỗi chức năng có `api`, `application`, `domain` và `infrastructure` rõ ràng                    |
+| ADR-03 | Authorization ở service layer               | Controller không tự kiểm tra quyền; mọi quyền truy cập được kiểm tra trước khi thực hiện nghiệp vụ |
 | ADR-04 | `project_members` là nguồn phân quyền chính | Owner, Editor và Viewer được xác định từ membership                                            |
 | ADR-05 | REST xử lý dữ liệu                          | WebSocket chỉ phát sự kiện sau khi transaction thành công                                      |
 | ADR-06 | Refresh token qua HttpOnly cookie           | Access token lưu trong memory, refresh token lưu hash trong database                           |
@@ -47,6 +47,8 @@ Tài liệu mô tả kiến trúc kỹ thuật chuẩn của hệ thống, gồm
 | ADR-08 | Event sau commit                            | Lỗi email, WebSocket hoặc Slack không rollback nghiệp vụ                                       |
 | ADR-09 | HTTP 404 và 403                             | User không thuộc Project nhận 404; member thiếu quyền nhận 403                                 |
 | ADR-10 | Trạng thái Task chuẩn                       | `TODO`, `IN_PROGRESS`, `DONE`                                                                  |
+| ADR-11 | DTO boundary                                | REST API chỉ nhận Request DTO và trả Response DTO, không expose JPA Entity                     |
+| ADR-12 | Permission service tập trung                | Project và Task authorization phải đi qua `member.application.service.ProjectPermissionService` |
 
 ---
 
@@ -143,7 +145,45 @@ Backend --> Slack : Incoming Webhook
 | Infrastructure | `infrastructure.repository` | Spring Data JPA Repository             |
 | Infrastructure | `infrastructure.adapter`    | MinIO, Mail hoặc Webhook adapter       |
 
-## 5.3 Package Diagram Backend
+## 5.3 Ví dụ cấu trúc bắt buộc
+
+```text
+auth/
+  api/
+    controller/
+    dto/
+  application/
+    mapper/
+    service/
+  domain/
+    entity/
+  infrastructure/
+    repository/
+
+project/
+  api/
+    controller/
+    dto/
+  application/
+    mapper/
+    service/
+  domain/
+    entity/
+  infrastructure/
+    repository/
+
+member/
+  application/
+    mapper/
+    service/
+  domain/
+    entity/
+    enums/
+  infrastructure/
+    repository/
+```
+
+## 5.4 Package Diagram Backend
 
 ```plantuml
 @startuml
@@ -199,7 +239,7 @@ integration ..> common
 @enduml
 ```
 
-## 5.4 Luồng xử lý Backend
+## 5.5 Luồng xử lý Backend
 
 ```plantuml
 @startuml
@@ -212,6 +252,7 @@ skinparam shadowing false
 component "Controller" as Controller
 component "Application Service" as Service
 component "Permission Service" as Permission
+component "Mapper" as Mapper
 component "Domain Rule" as Rule
 interface "Repository Port" as Repository
 component "JPA Repository Adapter" as JpaRepository
@@ -221,22 +262,36 @@ Controller --> Service : Request DTO
 Service --> Permission : Kiểm tra quyền
 Service --> Rule : Kiểm tra nghiệp vụ
 Service --> Repository : Đọc / ghi dữ liệu
+Service --> Mapper : Map Entity -> Response DTO
 JpaRepository ..|> Repository
 JpaRepository --> MySQL : JPA / SQL
 
 @enduml
 ```
 
-## 5.5 Quy tắc Backend
+## 5.6 Quy tắc Backend
 
 - Controller không gọi trực tiếp Repository.
+- Controller chỉ gọi Application Service.
 - Service quản lý transaction.
 - Authorization được kiểm tra tại Application Service.
+- Project và Task authorization phải đi qua `member.application.service.ProjectPermissionService`.
 - Generic Update Task không được thay đổi status.
 - Status chỉ thay đổi qua Task state machine service.
 - API trả DTO, không trả trực tiếp Entity.
+- Entity chỉ tồn tại ở `domain`, không được trả thẳng qua controller.
+- Mapper nằm ở `application.mapper` và chịu trách nhiệm chuyển Entity sang Response DTO.
 - Module giao tiếp qua Service hoặc interface rõ ràng.
 - Exception dùng chung được xử lý bởi `GlobalExceptionHandler`.
+
+## 5.7 Quy ước triển khai bắt buộc
+
+1. Mỗi feature mới phải tạo đủ ít nhất `api`, `application`, `domain`, `infrastructure`.
+2. Nếu feature có endpoint REST, phải có `api.dto` và `application.mapper`.
+3. Controller không được inject repository.
+4. Repository không được trả trực tiếp ra HTTP response.
+5. Mọi action liên quan `Project`, `Task`, `Comment`, `Attachment` phải đi qua permission service của module `member`.
+6. Nếu user không thuộc project thì trả `404`; nếu là member nhưng thiếu role thì trả `403`.
 
 ---
 
