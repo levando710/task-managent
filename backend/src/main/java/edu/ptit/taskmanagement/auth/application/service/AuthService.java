@@ -5,10 +5,13 @@ import edu.ptit.taskmanagement.auth.api.dto.LoginRequest;
 import edu.ptit.taskmanagement.auth.api.dto.RegisterRequest;
 import edu.ptit.taskmanagement.auth.application.mapper.AuthResponseMapper;
 import edu.ptit.taskmanagement.common.exception.ConflictException;
+import edu.ptit.taskmanagement.common.exception.ServiceUnavailableException;
 import edu.ptit.taskmanagement.common.exception.UnauthorizedException;
 import edu.ptit.taskmanagement.common.security.JwtService;
 import edu.ptit.taskmanagement.user.domain.entity.User;
 import edu.ptit.taskmanagement.user.infrastructure.repository.UserRepository;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,7 +47,7 @@ public class AuthService {
         }
 
         User user = new User(request.email(), passwordEncoder.encode(request.password()));
-        userRepository.save(user);
+        persistUser(user);
 
         String accessToken = jwtService.generateAccessToken(user.getId());
         String refreshToken = refreshTokenService.createFor(user);
@@ -82,6 +85,18 @@ public class AuthService {
 
     private UnauthorizedException invalidCredentials() {
         return new UnauthorizedException("INVALID_CREDENTIALS", "Email or password is incorrect");
+    }
+
+    private void persistUser(User user) {
+        try {
+            // saveAndFlush lets the unique-email constraint fail inside this use case,
+            // so concurrent duplicate registrations return a controlled API error.
+            userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException exception) {
+            throw new ConflictException("EMAIL_ALREADY_REGISTERED", "Email is already registered");
+        } catch (DataAccessException exception) {
+            throw new ServiceUnavailableException("DATABASE_UNAVAILABLE", "Database is temporarily unavailable");
+        }
     }
 
     public record LoginResult(AuthResponse response, String refreshToken, int refreshTokenMaxAgeSeconds) {
