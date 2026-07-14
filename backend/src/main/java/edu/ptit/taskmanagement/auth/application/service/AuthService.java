@@ -1,0 +1,89 @@
+package edu.ptit.taskmanagement.auth.application.service;
+
+import edu.ptit.taskmanagement.auth.api.dto.AuthResponse;
+import edu.ptit.taskmanagement.auth.api.dto.LoginRequest;
+import edu.ptit.taskmanagement.auth.api.dto.RegisterRequest;
+import edu.ptit.taskmanagement.auth.application.mapper.AuthResponseMapper;
+import edu.ptit.taskmanagement.common.exception.ConflictException;
+import edu.ptit.taskmanagement.common.exception.UnauthorizedException;
+import edu.ptit.taskmanagement.common.security.JwtService;
+import edu.ptit.taskmanagement.user.domain.entity.User;
+import edu.ptit.taskmanagement.user.infrastructure.repository.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class AuthService {
+    private static final long ACCESS_TOKEN_EXPIRES_IN_SECONDS = 15 * 60;
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
+    private final AuthResponseMapper authResponseMapper;
+
+    public AuthService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService,
+            RefreshTokenService refreshTokenService,
+            AuthResponseMapper authResponseMapper
+    ) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
+        this.refreshTokenService = refreshTokenService;
+        this.authResponseMapper = authResponseMapper;
+    }
+
+    @Transactional
+    public LoginResult register(RegisterRequest request) {
+        if (userRepository.existsByEmail(request.email())) {
+            throw new ConflictException("EMAIL_ALREADY_REGISTERED", "Email is already registered");
+        }
+
+        User user = new User(request.email(), passwordEncoder.encode(request.password()));
+        userRepository.save(user);
+
+        String accessToken = jwtService.generateAccessToken(user.getId());
+        String refreshToken = refreshTokenService.createFor(user);
+        AuthResponse response = authResponseMapper.toResponse(accessToken, ACCESS_TOKEN_EXPIRES_IN_SECONDS);
+        return new LoginResult(response, refreshToken, refreshTokenService.refreshTokenMaxAgeSeconds());
+    }
+
+    @Transactional
+    public LoginResult login(LoginRequest request) {
+        User user = userRepository.findByEmail(request.email())
+                .orElseThrow(this::invalidCredentials);
+
+        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+            throw invalidCredentials();
+        }
+
+        String accessToken = jwtService.generateAccessToken(user.getId());
+        String refreshToken = refreshTokenService.createFor(user);
+        AuthResponse response = authResponseMapper.toResponse(accessToken, ACCESS_TOKEN_EXPIRES_IN_SECONDS);
+        return new LoginResult(response, refreshToken, refreshTokenService.refreshTokenMaxAgeSeconds());
+    }
+
+    @Transactional
+    public LoginResult refresh(String refreshToken) {
+        RefreshTokenService.RotatedRefreshToken rotatedRefreshToken = refreshTokenService.rotate(refreshToken);
+        String accessToken = jwtService.generateAccessToken(rotatedRefreshToken.user().getId());
+        AuthResponse response = authResponseMapper.toResponse(accessToken, ACCESS_TOKEN_EXPIRES_IN_SECONDS);
+        return new LoginResult(response, rotatedRefreshToken.rawToken(), rotatedRefreshToken.maxAgeSeconds());
+    }
+
+    @Transactional
+    public void logout(String refreshToken) {
+        refreshTokenService.revoke(refreshToken);
+    }
+
+    private UnauthorizedException invalidCredentials() {
+        return new UnauthorizedException("INVALID_CREDENTIALS", "Email or password is incorrect");
+    }
+
+    public record LoginResult(AuthResponse response, String refreshToken, int refreshTokenMaxAgeSeconds) {
+    }
+}
