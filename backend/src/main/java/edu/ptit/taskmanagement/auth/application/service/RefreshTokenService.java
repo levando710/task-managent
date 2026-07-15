@@ -16,6 +16,10 @@ import java.util.UUID;
 
 @Service
 public class RefreshTokenService {
+    private static final long HOURS_PER_DAY = 24L;
+    private static final long MINUTES_PER_HOUR = 60L;
+    private static final long SECONDS_PER_MINUTE = 60L;
+
     private final RefreshTokenRepository refreshTokenRepository;
     private final long refreshTokenExpirationDays;
 
@@ -33,7 +37,7 @@ public class RefreshTokenService {
         RefreshToken refreshToken = new RefreshToken(
                 user,
                 hash(rawToken),
-                Instant.now().plusSeconds(refreshTokenExpirationDays * 24 * 60 * 60)
+                Instant.now().plusSeconds(refreshTokenExpirationSeconds())
         );
         refreshTokenRepository.save(refreshToken);
         return rawToken;
@@ -58,7 +62,7 @@ public class RefreshTokenService {
         RefreshToken newToken = new RefreshToken(
                 user,
                 hash(newRawToken),
-                Instant.now().plusSeconds(refreshTokenExpirationDays * 24 * 60 * 60)
+                Instant.now().plusSeconds(refreshTokenExpirationSeconds())
         );
         refreshTokenRepository.save(newToken);
 
@@ -97,7 +101,11 @@ public class RefreshTokenService {
     }
 
     public int refreshTokenMaxAgeSeconds() {
-        return Math.toIntExact(refreshTokenExpirationDays * 24 * 60 * 60);
+        return Math.toIntExact(refreshTokenExpirationSeconds());
+    }
+
+    private long refreshTokenExpirationSeconds() {
+        return refreshTokenExpirationDays * HOURS_PER_DAY * MINUTES_PER_HOUR * SECONDS_PER_MINUTE;
     }
 
     public record RotatedRefreshToken(User user, String rawToken, int maxAgeSeconds) {

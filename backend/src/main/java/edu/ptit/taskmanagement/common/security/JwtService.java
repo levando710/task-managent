@@ -14,6 +14,8 @@ import java.util.regex.Pattern;
 
 @Service
 public class JwtService {
+    private static final long SECONDS_PER_MINUTE = 60L;
+
     private static final String HMAC_ALGORITHM = "HmacSHA256";
     private static final Base64.Encoder URL_ENCODER = Base64.getUrlEncoder().withoutPadding();
     private static final Base64.Decoder URL_DECODER = Base64.getUrlDecoder();
@@ -28,7 +30,7 @@ public class JwtService {
             @Value("${app.security.jwt.access-token-expiration-minutes}") long accessTokenExpirationMinutes
     ) {
         this.secret = secret.getBytes(StandardCharsets.UTF_8);
-        this.accessTokenExpirationSeconds = accessTokenExpirationMinutes * 60;
+        this.accessTokenExpirationSeconds = accessTokenExpirationMinutes * SECONDS_PER_MINUTE;
     }
 
     public String generateAccessToken(Long userId) {

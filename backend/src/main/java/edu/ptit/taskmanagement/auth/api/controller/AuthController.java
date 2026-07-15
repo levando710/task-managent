@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
+    private static final long CLEAR_COOKIE_MAX_AGE_SECONDS = 0L;
+
     private final AuthService authService;
 
     public AuthController(AuthService authService) {
@@ -73,7 +75,7 @@ public class AuthController {
         return ResponseCookie.from("refreshToken", "")
                 .httpOnly(true)
                 .path("/api/v1/auth")
-                .maxAge(0)
+                .maxAge(CLEAR_COOKIE_MAX_AGE_SECONDS)
                 .sameSite("Lax")
                 .build();
     }

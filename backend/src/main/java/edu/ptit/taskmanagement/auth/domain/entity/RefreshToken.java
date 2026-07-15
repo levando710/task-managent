@@ -31,6 +31,8 @@ import java.time.Instant;
         }
 )
 public class RefreshToken {
+    private static final int REVOKED_REASON_MAX_LENGTH = 100;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -52,7 +54,7 @@ public class RefreshToken {
     @JoinColumn(name = "replaced_by_token_id")
     private RefreshToken replacedByToken;
 
-    @Column(name = "revoked_reason", length = 100)
+    @Column(name = "revoked_reason", length = REVOKED_REASON_MAX_LENGTH)
     private String revokedReason;
 
     @Column(name = "created_at", nullable = false, updatable = false)

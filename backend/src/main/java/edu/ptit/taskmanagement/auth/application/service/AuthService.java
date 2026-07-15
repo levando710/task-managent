@@ -18,7 +18,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService {
-    private static final long ACCESS_TOKEN_EXPIRES_IN_SECONDS = 15 * 60;
+    private static final long ACCESS_TOKEN_EXPIRATION_MINUTES = 15L;
+    private static final long SECONDS_PER_MINUTE = 60L;
+    private static final long ACCESS_TOKEN_EXPIRES_IN_SECONDS =
+            ACCESS_TOKEN_EXPIRATION_MINUTES * SECONDS_PER_MINUTE;
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;

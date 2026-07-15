@@ -17,6 +17,9 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
+    private static final long RATE_LIMIT_WINDOW_SECONDS = 60L;
+    private static final int EMPTY_TOKEN_COUNT = 0;
+
     private final int requestsPerMinute;
     private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
 
@@ -59,11 +62,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
         private synchronized boolean tryConsume(int capacity) {
             long now = Instant.now().getEpochSecond();
-            if (now - windowStartedAt >= 60) {
+            if (now - windowStartedAt >= RATE_LIMIT_WINDOW_SECONDS) {
                 tokens = capacity;
                 windowStartedAt = now;
             }
-            if (tokens <= 0) {
+            if (tokens <= EMPTY_TOKEN_COUNT) {
                 return false;
             }
             tokens--;
