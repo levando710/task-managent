@@ -45,6 +45,7 @@ public class AuthService {
 
     @Transactional
     public LoginResult register(RegisterRequest request) {
+        // Kiểm tra sớm để trả lỗi nghiệp vụ rõ ràng trước khi đụng vào unique constraint của DB.
         if (userRepository.existsByEmail(request.email())) {
             throw new ConflictException("EMAIL_ALREADY_REGISTERED", "Email is already registered");
         }
@@ -92,8 +93,8 @@ public class AuthService {
 
     private void persistUser(User user) {
         try {
-            // saveAndFlush lets the unique-email constraint fail inside this use case,
-            // so concurrent duplicate registrations return a controlled API error.
+            // Dùng saveAndFlush để unique constraint nổ ngay trong transaction hiện tại;
+            // nhờ đó race condition khi hai request đăng ký cùng email vẫn được map về 409 có kiểm soát.
             userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException exception) {
             throw new ConflictException("EMAIL_ALREADY_REGISTERED", "Email is already registered");

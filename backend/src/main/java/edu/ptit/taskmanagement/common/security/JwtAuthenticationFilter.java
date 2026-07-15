@@ -28,10 +28,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String authorization = request.getHeader("Authorization");
 
+        // Filter này chỉ khôi phục danh tính từ JWT đã cấp trước đó; không thực hiện login bằng email/password.
         if (authorization != null && authorization.startsWith(BEARER_PREFIX)
                 && SecurityContextHolder.getContext().getAuthentication() == null) {
             String token = authorization.substring(BEARER_PREFIX.length());
             jwtService.validateAndGetUserId(token).ifPresent(userId -> {
+                // Chỉ đưa userId vào SecurityContext là đủ cho đa số use case và tránh phải nạp full User entity mỗi request.
                 AuthenticatedUser principal = new AuthenticatedUser(userId);
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(principal, null, List.of());

@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 public class GlobalExceptionHandler {
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ErrorResponse> handleApiException(ApiException exception, HttpServletRequest request) {
+        // Các lỗi nghiệp vụ đã được chuẩn hóa ở service layer sẽ đi qua nhánh này để trả đúng status/code cho frontend.
         return ResponseEntity.status(exception.getStatus())
                 .body(new ErrorResponse(
                         Instant.now(),
@@ -53,6 +54,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<ErrorResponse> handleDataIntegrity(DataIntegrityViolationException exception, HttpServletRequest request) {
+        // Đây là lớp bảo vệ thứ hai cho các xung đột dữ liệu ở mức database, ví dụ unique constraint bị đụng do race condition.
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ErrorResponse(
                         Instant.now(),
@@ -66,6 +68,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DataAccessException.class)
     ResponseEntity<ErrorResponse> handleDataAccess(DataAccessException exception, HttpServletRequest request) {
+        // Tách riêng lỗi hạ tầng database để frontend biết đây là sự cố tạm thời, không phải lỗi nhập liệu của user.
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(new ErrorResponse(
                         Instant.now(),

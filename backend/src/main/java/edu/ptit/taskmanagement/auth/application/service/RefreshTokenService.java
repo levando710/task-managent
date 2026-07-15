@@ -33,6 +33,7 @@ public class RefreshTokenService {
 
     @Transactional
     public String createFor(User user) {
+        // Raw token chỉ trả về cho client qua cookie; database chỉ lưu bản hash để giảm rủi ro lộ token.
         String rawToken = UUID.randomUUID() + "." + UUID.randomUUID();
         RefreshToken refreshToken = new RefreshToken(
                 user,
@@ -48,16 +49,19 @@ public class RefreshTokenService {
         RefreshToken currentToken = findToken(rawToken);
         User user = currentToken.getUser();
 
+        // Token đã bị revoke mà còn xuất hiện lại là dấu hiệu reuse; toàn bộ phiên của user phải bị vô hiệu hóa.
         if (currentToken.getRevokedAt() != null) {
             revokeAllForUser(user, "REUSED_REFRESH_TOKEN");
             throw new UnauthorizedException("REFRESH_TOKEN_REUSED", "Refresh token reuse detected");
         }
 
+        // Refresh token hết hạn thì không cấp lại access token mới; user phải đăng nhập lại.
         if (currentToken.getExpiresAt().isBefore(Instant.now())) {
             currentToken.revoke("EXPIRED");
             throw new UnauthorizedException("REFRESH_TOKEN_EXPIRED", "Refresh token expired");
         }
 
+        // Rotation một lần một token giúp giới hạn blast radius nếu refresh token bị lộ ở phía client.
         String newRawToken = UUID.randomUUID() + "." + UUID.randomUUID();
         RefreshToken newToken = new RefreshToken(
                 user,
@@ -86,6 +90,7 @@ public class RefreshTokenService {
     }
 
     private RefreshToken findToken(String rawToken) {
+        // Client gửi raw token, còn DB chỉ tra cứu bằng hash để không phải lưu bí mật dạng plain text.
         return refreshTokenRepository.findByTokenHash(hash(rawToken))
                 .orElseThrow(() -> new UnauthorizedException("REFRESH_TOKEN_INVALID", "Refresh token is invalid"));
     }
