@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { RoutePath } from '../../routes/routePath'
 import { AuthMode } from '../constants/authMode'
 
 export function AuthShell({ mode, children }) {
@@ -7,7 +8,7 @@ export function AuthShell({ mode, children }) {
   return (
     <main className="auth-shell">
       <section className="auth-story" aria-label="Product introduction">
-        <Link className="brand" to="/">
+        <Link className="brand" to={RoutePath.HOME}>
           <span className="brand__mark" aria-hidden="true">
             T
           </span>
@@ -58,7 +59,7 @@ export function AuthShell({ mode, children }) {
 
           <p className="auth-switch">
             {isLogin ? 'New to Taskline?' : 'Already have an account?'}{' '}
-            <Link to={isLogin ? '/register' : '/login'}>
+            <Link to={isLogin ? RoutePath.REGISTER : RoutePath.LOGIN}>
               {isLogin ? 'Create an account' : 'Sign in'}
             </Link>
           </p>

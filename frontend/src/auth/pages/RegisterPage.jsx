@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { RoutePath } from '../../routes/routePath'
 import { AuthForm } from '../components/AuthForm'
 import { AuthShell } from '../components/AuthShell'
 import { AuthMode } from '../constants/authMode'
@@ -10,7 +11,7 @@ export function RegisterPage() {
 
   const submit = async (credentials) => {
     await register(credentials)
-    navigate('/', { replace: true })
+    navigate(RoutePath.HOME, { replace: true })
   }
 
   return (

@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { HttpStatus } from './httpStatus'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1'
 
@@ -59,7 +60,11 @@ httpClient.interceptors.response.use(
     const isAuthRequest = request?.url?.startsWith('/auth/')
 
     // Lỗi từ Auth API được trả trực tiếp, còn request được bảo vệ chỉ được thử lại một lần.
-    if (error.response?.status !== 401 || request?._retried || isAuthRequest) {
+    if (
+      error.response?.status !== HttpStatus.UNAUTHORIZED ||
+      request?._retried ||
+      isAuthRequest
+    ) {
       return Promise.reject(error)
     }
 

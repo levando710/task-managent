@@ -49,9 +49,18 @@ export function AuthProvider({ children }) {
     }
   }, [acceptSession, clearSession])
 
-  const authenticate = useCallback(
-    async (method, credentials) => {
-      const { data } = await authApi[method](credentials)
+  const login = useCallback(
+    async (credentials) => {
+      const { data } = await authApi.login(credentials)
+      acceptSession(data.accessToken)
+      return data
+    },
+    [acceptSession],
+  )
+
+  const register = useCallback(
+    async (credentials) => {
+      const { data } = await authApi.register(credentials)
       acceptSession(data.accessToken)
       return data
     },
@@ -72,11 +81,11 @@ export function AuthProvider({ children }) {
       user,
       isAuthenticated: Boolean(user),
       isRestoring,
-      login: (credentials) => authenticate('login', credentials),
-      register: (credentials) => authenticate('register', credentials),
+      login,
+      register,
       logout,
     }),
-    [authenticate, isRestoring, logout, user],
+    [isRestoring, login, logout, register, user],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

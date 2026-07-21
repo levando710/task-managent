@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { RoutePath } from '../../routes/routePath'
 import { useAuth } from '../hooks/useAuth'
 
 export function ProtectedRoute() {
@@ -17,6 +18,6 @@ export function ProtectedRoute() {
   return isAuthenticated ? (
     <Outlet />
   ) : (
-    <Navigate to="/login" replace state={{ from: location }} />
+    <Navigate to={RoutePath.LOGIN} replace state={{ from: location }} />
   )
 }

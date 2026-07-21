@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/hooks/useAuth'
+import { RoutePath } from '../routes/routePath'
 
 export function DashboardPage() {
   const { user, logout } = useAuth()
@@ -7,7 +8,7 @@ export function DashboardPage() {
 
   const signOut = async () => {
     await logout()
-    navigate('/login', { replace: true })
+    navigate(RoutePath.LOGIN, { replace: true })
   }
 
   return (

@@ -4,17 +4,18 @@ import { GuestRoute } from '../auth/components/GuestRoute'
 import { ProtectedRoute } from '../auth/components/ProtectedRoute'
 import { LoginPage } from '../auth/pages/LoginPage'
 import { RegisterPage } from '../auth/pages/RegisterPage'
+import { RoutePath } from './routePath'
 
 export function AppRoutes() {
   return (
     <BrowserRouter>
       <Routes>
         <Route element={<GuestRoute />}>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+          <Route path={RoutePath.LOGIN} element={<LoginPage />} />
+          <Route path={RoutePath.REGISTER} element={<RegisterPage />} />
         </Route>
         <Route element={<ProtectedRoute />}>
-          <Route path="/" element={<DashboardPage />} />
+          <Route path={RoutePath.HOME} element={<DashboardPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

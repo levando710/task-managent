@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom'
+import { RoutePath } from '../../routes/routePath'
 import { AuthForm } from '../components/AuthForm'
 import { AuthShell } from '../components/AuthShell'
 import { AuthMode } from '../constants/authMode'
@@ -11,7 +12,7 @@ export function LoginPage() {
 
   const submit = async (credentials) => {
     await login(credentials)
-    navigate(location.state?.from?.pathname ?? '/', { replace: true })
+    navigate(location.state?.from?.pathname ?? RoutePath.HOME, { replace: true })
   }
 
   return (
