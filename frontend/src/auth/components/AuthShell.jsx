@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
+import { AuthMode } from '../constants/authMode'
 
 export function AuthShell({ mode, children }) {
-  const isLogin = mode === 'login'
+  const isLogin = mode === AuthMode.LOGIN
 
   return (
     <main className="auth-shell">

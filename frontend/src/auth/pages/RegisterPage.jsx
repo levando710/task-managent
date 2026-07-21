@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { AuthForm } from '../components/AuthForm'
 import { AuthShell } from '../components/AuthShell'
+import { AuthMode } from '../constants/authMode'
 import { useAuth } from '../hooks/useAuth'
 
 export function RegisterPage() {
@@ -13,8 +14,8 @@ export function RegisterPage() {
   }
 
   return (
-    <AuthShell mode="register">
-      <AuthForm mode="register" onSubmit={submit} />
+    <AuthShell mode={AuthMode.REGISTER}>
+      <AuthForm mode={AuthMode.REGISTER} onSubmit={submit} />
     </AuthShell>
   )
 }

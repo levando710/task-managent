@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import { AuthForm } from '../components/AuthForm'
 import { AuthShell } from '../components/AuthShell'
+import { AuthMode } from '../constants/authMode'
 import { useAuth } from '../hooks/useAuth'
 
 export function LoginPage() {
@@ -14,8 +15,8 @@ export function LoginPage() {
   }
 
   return (
-    <AuthShell mode="login">
-      <AuthForm mode="login" onSubmit={submit} />
+    <AuthShell mode={AuthMode.LOGIN}>
+      <AuthForm mode={AuthMode.LOGIN} onSubmit={submit} />
     </AuthShell>
   )
 }

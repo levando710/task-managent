@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AuthMode } from '../constants/authMode'
 import { getAuthError } from '../utils/authError'
 
 function validate(values, isRegister) {
@@ -14,7 +15,7 @@ function validate(values, isRegister) {
 }
 
 export function AuthForm({ mode, onSubmit }) {
-  const isRegister = mode === 'register'
+  const isRegister = mode === AuthMode.REGISTER
   const [values, setValues] = useState({ email: '', password: '' })
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
