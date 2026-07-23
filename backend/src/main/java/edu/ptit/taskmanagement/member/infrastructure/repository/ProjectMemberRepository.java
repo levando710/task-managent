@@ -19,4 +19,6 @@ public interface ProjectMemberRepository extends JpaRepository<ProjectMember, Lo
             order by project.createdAt desc, project.id desc
             """)
     List<ProjectMember> findAllWithProjectByUserId(@Param("userId") Long userId);
+
+    void deleteAllByProjectId(Long projectId);
 }
