@@ -1,9 +1,10 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { DashboardPage } from '../app/DashboardPage'
 import { GuestRoute } from '../auth/components/GuestRoute'
 import { ProtectedRoute } from '../auth/components/ProtectedRoute'
 import { LoginPage } from '../auth/pages/LoginPage'
 import { RegisterPage } from '../auth/pages/RegisterPage'
+import { ProjectListPage } from '../projects/pages/ProjectListPage'
+import { ProjectDetailPage } from '../projects/pages/ProjectDetailPage'
 import { RoutePath } from './routePath'
 
 export function AppRoutes() {
@@ -15,7 +16,8 @@ export function AppRoutes() {
           <Route path={RoutePath.REGISTER} element={<RegisterPage />} />
         </Route>
         <Route element={<ProtectedRoute />}>
-          <Route path={RoutePath.HOME} element={<DashboardPage />} />
+          <Route path={RoutePath.HOME} element={<ProjectListPage />} />
+          <Route path={RoutePath.PROJECT_DETAIL} element={<ProjectDetailPage />} />
         </Route>
       </Routes>
     </BrowserRouter>
