@@ -5,4 +5,5 @@ export const projectApi = {
   findMine: () => httpClient.get('/projects'),
   findById: (projectId) => httpClient.get(`/projects/${projectId}`),
   update: (projectId, project) => httpClient.patch(`/projects/${projectId}`, project),
+  delete: (projectId) => httpClient.delete(`/projects/${projectId}`),
 }

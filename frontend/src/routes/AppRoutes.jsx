@@ -5,6 +5,7 @@ import { LoginPage } from '../auth/pages/LoginPage'
 import { RegisterPage } from '../auth/pages/RegisterPage'
 import { ProjectListPage } from '../projects/pages/ProjectListPage'
 import { ProjectDetailPage } from '../projects/pages/ProjectDetailPage'
+import { TaskDetailPage } from '../tasks/pages/TaskDetailPage'
 import { RoutePath } from './routePath'
 
 export function AppRoutes() {
@@ -18,6 +19,7 @@ export function AppRoutes() {
         <Route element={<ProtectedRoute />}>
           <Route path={RoutePath.HOME} element={<ProjectListPage />} />
           <Route path={RoutePath.PROJECT_DETAIL} element={<ProjectDetailPage />} />
+          <Route path={RoutePath.TASK_DETAIL} element={<TaskDetailPage />} />
         </Route>
       </Routes>
     </BrowserRouter>
