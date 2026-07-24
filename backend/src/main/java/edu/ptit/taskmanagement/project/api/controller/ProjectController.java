@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -58,5 +59,14 @@ public class ProjectController {
             @Valid @RequestBody UpdateProjectRequest request
     ) {
         return ResponseEntity.ok(projectService.update(projectId, currentUser.id(), request));
+    }
+
+    @DeleteMapping("/{projectId}")
+    public ResponseEntity<Void> delete(
+            @PathVariable Long projectId,
+            @AuthenticationPrincipal AuthenticatedUser currentUser
+    ) {
+        projectService.delete(projectId, currentUser.id());
+        return ResponseEntity.noContent().build();
     }
 }

@@ -159,6 +159,30 @@ class ProjectServiceIntegrationTests {
         assertThat(updated.description()).isEqualTo("Updated description");
     }
 
+    @Test
+    void onlyOwnerCanDeleteProject() {
+        User owner = createUser("delete-owner@example.com");
+        User editor = createUser("delete-editor@example.com");
+        ProjectResponse project = projectService.create(
+                owner.getId(),
+                new CreateProjectRequest("Project to delete", null)
+        );
+        ProjectMember ownerMembership = projectMemberRepository
+                .findByProjectIdAndUserId(project.id(), owner.getId())
+                .orElseThrow();
+        projectMemberRepository.save(
+                new ProjectMember(ownerMembership.getProject(), editor, ProjectRole.EDITOR)
+        );
+
+        assertThatThrownBy(() -> projectService.delete(project.id(), editor.getId()))
+                .isInstanceOf(ForbiddenException.class);
+
+        projectService.delete(project.id(), owner.getId());
+
+        assertThatThrownBy(() -> projectService.findById(project.id(), owner.getId()))
+                .isInstanceOf(NotFoundException.class);
+    }
+
     private User createUser(String email) {
         return userRepository.save(new User(email, passwordEncoder.encode("password123")));
     }

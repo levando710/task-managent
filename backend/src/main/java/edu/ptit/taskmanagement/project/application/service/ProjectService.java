@@ -11,6 +11,7 @@ import edu.ptit.taskmanagement.project.api.dto.UpdateProjectRequest;
 import edu.ptit.taskmanagement.project.application.mapper.ProjectResponseMapper;
 import edu.ptit.taskmanagement.project.domain.entity.Project;
 import edu.ptit.taskmanagement.project.infrastructure.repository.ProjectRepository;
+import edu.ptit.taskmanagement.task.infrastructure.repository.TaskRepository;
 import edu.ptit.taskmanagement.user.domain.entity.User;
 import edu.ptit.taskmanagement.user.infrastructure.repository.UserRepository;
 import org.springframework.stereotype.Service;
@@ -28,19 +29,22 @@ public class ProjectService {
     private final UserRepository userRepository;
     private final ProjectResponseMapper projectResponseMapper;
     private final ProjectPermissionService projectPermissionService;
+    private final TaskRepository taskRepository;
 
     public ProjectService(
             ProjectRepository projectRepository,
             ProjectMemberRepository projectMemberRepository,
             UserRepository userRepository,
             ProjectResponseMapper projectResponseMapper,
-            ProjectPermissionService projectPermissionService
+            ProjectPermissionService projectPermissionService,
+            TaskRepository taskRepository
     ) {
         this.projectRepository = projectRepository;
         this.projectMemberRepository = projectMemberRepository;
         this.userRepository = userRepository;
         this.projectResponseMapper = projectResponseMapper;
         this.projectPermissionService = projectPermissionService;
+        this.taskRepository = taskRepository;
     }
 
     @Transactional
@@ -77,6 +81,17 @@ public class ProjectService {
         ProjectMember owner = projectPermissionService.requireRole(projectId, userId, OWNER_ONLY);
         owner.getProject().update(request.name().trim(), normalizeDescription(request.description()));
         return projectResponseMapper.toResponse(owner);
+    }
+
+    @Transactional
+    public void delete(Long projectId, Long userId) {
+        ProjectMember owner = projectPermissionService.requireRole(projectId, userId, OWNER_ONLY);
+        Project project = owner.getProject();
+
+        // Xóa theo thứ tự phụ thuộc để không vi phạm khóa ngoại của Project.
+        taskRepository.deleteAllByProjectId(projectId);
+        projectMemberRepository.deleteAllByProjectId(projectId);
+        projectRepository.delete(project);
     }
 
     private String normalizeDescription(String description) {
