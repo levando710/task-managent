@@ -25,6 +25,10 @@ export function setAccessToken(token) {
   accessToken = token
 }
 
+export function hasAccessToken() {
+  return Boolean(accessToken)
+}
+
 export function setSessionExpiredHandler(handler) {
   onSessionExpired = handler
 }

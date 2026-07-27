@@ -1,46 +1,9 @@
-import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLoaderData } from 'react-router-dom'
 import { buildProjectDetailPath, RoutePath } from '../../routes/routePath'
-import { taskApi } from '../api/taskApi'
 import { TaskStatusLabel } from '../constants/taskStatus'
-import { getTaskError } from '../utils/taskError'
 
 export function TaskDetailPage() {
-  const { taskId } = useParams()
-  const [task, setTask] = useState(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let active = true
-    taskApi
-      .findById(taskId)
-      .then(({ data }) => {
-        if (active) setTask(data)
-      })
-      .catch((requestError) => {
-        if (active) setError(getTaskError(requestError).message)
-      })
-      .finally(() => {
-        if (active) setIsLoading(false)
-      })
-    return () => {
-      active = false
-    }
-  }, [taskId])
-
-  if (isLoading) {
-    return <main className="project-detail-state"><span className="session-loader__mark" /><p>Loading task…</p></main>
-  }
-
-  if (error || !task) {
-    return (
-      <main className="project-detail-state project-detail-state--error">
-        <p>{error || 'Task not found.'}</p>
-        <Link className="secondary-button secondary-button--link" to={RoutePath.HOME}>Back to projects</Link>
-      </main>
-    )
-  }
+  const task = useLoaderData()
 
   return (
     <main className="task-detail-shell">

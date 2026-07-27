@@ -1,11 +1,14 @@
 import { AuthProvider } from './auth/context/AuthProvider'
 import { AppRoutes } from './routes/AppRoutes'
+import { ToastProvider } from './shared/toast/ToastProvider'
 
 function App() {
   return (
-    <AuthProvider>
-      <AppRoutes />
-    </AuthProvider>
+    <ToastProvider>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </ToastProvider>
   )
 }
 

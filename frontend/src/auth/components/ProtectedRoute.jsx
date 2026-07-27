@@ -1,19 +1,18 @@
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Navigate, Outlet, useLocation, useNavigation } from 'react-router-dom'
 import { RoutePath } from '../../routes/routePath'
+import { RouteLoading } from '../../shared/components/RouteLoading'
 import { useAuth } from '../hooks/useAuth'
 
 export function ProtectedRoute() {
   const { isAuthenticated, isRestoring } = useAuth()
   const location = useLocation()
+  const navigation = useNavigation()
 
   if (isRestoring) {
-    return (
-      <main className="session-loader" aria-live="polite">
-        <span className="session-loader__mark" aria-hidden="true" />
-        <p>Restoring your session…</p>
-      </main>
-    )
+    return <RouteLoading message="Restoring your session…" />
   }
+
+  if (navigation.state === 'loading') return <RouteLoading />
 
   return isAuthenticated ? (
     <Outlet />

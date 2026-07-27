@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { useToast } from '../../shared/toast/useToast'
 import { getProjectError } from '../utils/projectError'
 
 export function DeleteProjectDialog({ projectName, onCancel, onConfirm }) {
-  const [error, setError] = useState('')
+  const { showToast } = useToast()
   const [isDeleting, setIsDeleting] = useState(false)
 
   const cancel = () => {
@@ -11,11 +12,10 @@ export function DeleteProjectDialog({ projectName, onCancel, onConfirm }) {
 
   const confirm = async () => {
     setIsDeleting(true)
-    setError('')
     try {
       await onConfirm()
     } catch (requestError) {
-      setError(getProjectError(requestError).message)
+      showToast(getProjectError(requestError).message, 'error')
       setIsDeleting(false)
     }
   }
@@ -34,7 +34,6 @@ export function DeleteProjectDialog({ projectName, onCancel, onConfirm }) {
         <p>
           <strong>{projectName}</strong> and every task inside it will be permanently removed.
         </p>
-        {error && <div className="form-alert" role="alert">{error}</div>}
         <div className="confirm-dialog__actions">
           <button className="secondary-button" type="button" onClick={cancel} disabled={isDeleting}>Keep project</button>
           <button className="danger-button" type="button" onClick={confirm} disabled={isDeleting}>

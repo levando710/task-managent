@@ -1,55 +1,21 @@
-import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { useLoaderData, useNavigate, useRevalidator } from 'react-router-dom'
 import { useAuth } from '../../auth/hooks/useAuth'
 import { RoutePath } from '../../routes/routePath'
 import { projectApi } from '../api/projectApi'
 import { ProjectCard } from '../components/ProjectCard'
 import { ProjectFormPanel } from '../components/ProjectFormPanel'
-import { getProjectError } from '../utils/projectError'
 
 export function ProjectListPage() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
-  const [projects, setProjects] = useState([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [loadError, setLoadError] = useState('')
+  const projects = useLoaderData()
+  const revalidator = useRevalidator()
   const [isCreateOpen, setIsCreateOpen] = useState(false)
-
-  const loadProjects = useCallback(async () => {
-    setLoadError('')
-    try {
-      const { data } = await projectApi.findMine()
-      setProjects(data)
-    } catch (error) {
-      setLoadError(getProjectError(error).message)
-    } finally {
-      setIsLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    let active = true
-
-    projectApi
-      .findMine()
-      .then(({ data }) => {
-        if (active) setProjects(data)
-      })
-      .catch((error) => {
-        if (active) setLoadError(getProjectError(error).message)
-      })
-      .finally(() => {
-        if (active) setIsLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [])
 
   const createProject = async (project) => {
     await projectApi.create(project)
-    await loadProjects()
+    await revalidator.revalidate()
   }
 
   const signOut = async () => {
@@ -83,21 +49,7 @@ export function ProjectListPage() {
           </button>
         </div>
 
-        {isLoading && (
-          <div className="project-state" aria-live="polite">
-            <span className="session-loader__mark" aria-hidden="true" />
-            <p>Loading your projects…</p>
-          </div>
-        )}
-
-        {!isLoading && loadError && (
-          <div className="project-state project-state--error" role="alert">
-            <p>{loadError}</p>
-            <button className="secondary-button" type="button" onClick={loadProjects}>Try again</button>
-          </div>
-        )}
-
-        {!isLoading && !loadError && projects.length === 0 && (
+        {projects.length === 0 && (
           <div className="project-empty">
             <span className="project-empty__line" aria-hidden="true" />
             <p className="eyebrow">A clear starting point</p>
@@ -109,7 +61,7 @@ export function ProjectListPage() {
           </div>
         )}
 
-        {!isLoading && !loadError && projects.length > 0 && (
+        {projects.length > 0 && (
           <div className="project-list">
             <div className="project-list__caption">
               <span>{projects.length} {projects.length === 1 ? 'project' : 'projects'}</span>
