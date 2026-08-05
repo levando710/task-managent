@@ -53,7 +53,10 @@ class ProjectServiceIntegrationTests {
 
         ProjectResponse response = projectService.create(
                 user.getId(),
-                new CreateProjectRequest("  Delivery workspace  ", "  Release planning  ")
+                new CreateProjectRequest(
+                        "  Delivery workspace  ",
+                        "  ## Release plan\n\n- [ ] Review **scope**\n- [ ] Ship  "
+                )
         );
 
         ProjectMember membership = projectMemberRepository
@@ -61,7 +64,9 @@ class ProjectServiceIntegrationTests {
                 .orElseThrow();
 
         assertThat(response.name()).isEqualTo("Delivery workspace");
-        assertThat(response.description()).isEqualTo("Release planning");
+        assertThat(response.description()).isEqualTo(
+                "## Release plan\n\n- [ ] Review **scope**\n- [ ] Ship"
+        );
         assertThat(response.role()).isEqualTo(ProjectRole.OWNER);
         assertThat(membership.getRole()).isEqualTo(ProjectRole.OWNER);
     }

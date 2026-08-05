@@ -66,11 +66,17 @@ class TaskServiceIntegrationTests {
         TaskResponse task = taskService.create(
                 project.id(),
                 owner.getId(),
-                new CreateTaskRequest("  Prepare release  ", "  Verify the checklist  ", TaskPriority.HIGH)
+                new CreateTaskRequest(
+                        "  Prepare release  ",
+                        "  ## Checklist\n\n1. Run `mvn test`\n2. Verify **production**  ",
+                        TaskPriority.HIGH
+                )
         );
 
         assertThat(task.title()).isEqualTo("Prepare release");
-        assertThat(task.description()).isEqualTo("Verify the checklist");
+        assertThat(task.description()).isEqualTo(
+                "## Checklist\n\n1. Run `mvn test`\n2. Verify **production**"
+        );
         assertThat(task.status()).isEqualTo(TaskStatus.TODO);
         assertThat(task.priority()).isEqualTo(TaskPriority.HIGH);
     }

@@ -3,6 +3,7 @@ import { Link, useLoaderData, useNavigate } from 'react-router-dom'
 import { buildProjectDetailPath, RoutePath } from '../../routes/routePath'
 import { ProjectRole } from '../../projects/constants/projectRole'
 import { CommentSection } from '../../comments/components/CommentSection'
+import { MarkdownContent } from '../../shared/components/MarkdownContent'
 import { useToast } from '../../shared/toast/useToast'
 import { taskApi } from '../api/taskApi'
 import { DeleteTaskDialog } from '../components/DeleteTaskDialog'
@@ -78,7 +79,7 @@ export function TaskDetailPage() {
           </span>
         </div>
         <h1>{task.title}</h1>
-        <p>{task.description || 'No description provided for this task.'}</p>
+        <MarkdownContent source={task.description || 'No description provided for this task.'} />
 
         <section className="task-transition-rail" aria-labelledby="task-transition-title">
           <div>

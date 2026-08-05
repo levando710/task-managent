@@ -408,6 +408,7 @@ attachments ..> shared
 - Khi rotate hoặc revoke refresh token, repository khóa bản ghi token bằng `PESSIMISTIC_WRITE`; không dùng cột `version` cho refresh token.
 - Email được trim, chuyển lowercase trước khi lưu và có unique constraint.
 - Các giá trị thời gian được lưu theo UTC bằng `DATETIME(6)`.
+- `projects.description` và `tasks.description` lưu Markdown nguyên bản trong cột `TEXT`; frontend render bằng parser an toàn, không render raw HTML hoặc ảnh nhúng.
 - `role`, `status`, `priority` và `notification type` là các miền giá trị có `CHECK` constraint.
 - Mỗi `notification_events` tham chiếu đúng một target trong `project_id`, `task_id`, `comment_id`; không lặp lại quan hệ cha có thể suy ra bằng JOIN.
 - Các bảng nối thuần túy dùng khóa chính ghép, không tạo cột `id` không mang ý nghĩa nghiệp vụ.

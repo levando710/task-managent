@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { buildTaskDetailPath } from '../../routes/routePath'
+import { MarkdownContent } from '../../shared/components/MarkdownContent'
 import { TaskStatusLabel } from '../constants/taskStatus'
 
 export function TaskCard({ task, index }) {
@@ -16,7 +17,7 @@ export function TaskCard({ task, index }) {
           </span>
         </div>
         <h3>{task.title}</h3>
-        <p>{task.description || 'No description provided.'}</p>
+        <MarkdownContent source={task.description || 'No description provided.'} compact />
       </div>
       <span className="task-card__arrow" aria-hidden="true">↗</span>
     </Link>

@@ -102,17 +102,17 @@ export function ProjectFormPanel({
           </label>
 
           <label className="field">
-            <span>Description <em>Optional</em></span>
+            <span>Description <em>Markdown · Optional</em></span>
             <textarea
               name="description"
               value={values.description}
               onChange={update}
-              placeholder="What outcome is this project working toward?"
+              placeholder={'## Outcome\n\nDescribe what this project should achieve.'}
               rows="5"
               aria-invalid={Boolean(errors.description)}
             />
             <small className={errors.description ? '' : 'field__hint'}>
-              {errors.description || `${values.description.length} / 5,000`}
+              {errors.description || `Markdown supported · ${values.description.length} / 5,000`}
             </small>
           </label>
 

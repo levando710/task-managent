@@ -107,17 +107,17 @@ export function TaskFormPanel({ initialTask = null, onClose, onSubmit }) {
           </label>
 
           <label className="field">
-            <span>Description <em>Optional</em></span>
+            <span>Description <em>Markdown · Optional</em></span>
             <textarea
               name="description"
               value={values.description}
               onChange={update}
-              placeholder="Add the context needed to complete this task."
+              placeholder={'## Context\n\n- Add the work needed\n- Include acceptance criteria'}
               rows="5"
               aria-invalid={Boolean(errors.description)}
             />
             <small className={errors.description ? '' : 'field__hint'}>
-              {errors.description || `${values.description.length} / 5,000`}
+              {errors.description || `Markdown supported · ${values.description.length} / 5,000`}
             </small>
           </label>
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Form, Link, useLoaderData, useNavigate, useParams, useRevalidator, useSearchParams } from 'react-router-dom'
 import { RoutePath } from '../../routes/routePath'
+import { MarkdownContent } from '../../shared/components/MarkdownContent'
 import { taskApi } from '../../tasks/api/taskApi'
 import { TaskCard } from '../../tasks/components/TaskCard'
 import { TaskFormPanel } from '../../tasks/components/TaskFormPanel'
@@ -68,7 +69,7 @@ export function ProjectDetailPage() {
             <span>Created {formatProjectDate(project.createdAt)}</span>
           </div>
           <h1>{project.name}</h1>
-          <p>{project.description || 'No description yet.'}</p>
+          <MarkdownContent source={project.description || 'No description yet.'} />
           <div className="project-detail-actions">
             {canCreateTask && (
               <button className="primary-button primary-button--compact primary-button--light" type="button" onClick={() => setIsCreateTaskOpen(true)}>

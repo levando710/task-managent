@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { buildProjectDetailPath } from '../../routes/routePath'
+import { MarkdownContent } from '../../shared/components/MarkdownContent'
 import { ProjectRole } from '../constants/projectRole'
 import { formatProjectDate } from '../utils/projectDate'
 
@@ -19,7 +20,7 @@ export function ProjectCard({ project, index }) {
           <time dateTime={project.createdAt}>Created {formatProjectDate(project.createdAt)}</time>
         </div>
         <h2>{project.name}</h2>
-        <p>{project.description || 'No description yet.'}</p>
+        <MarkdownContent source={project.description || 'No description yet.'} compact />
       </div>
       <span className="project-card__arrow" aria-hidden="true">→</span>
     </Link>
