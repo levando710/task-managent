@@ -921,6 +921,8 @@ Thứ tự mặc định: `createdAt DESC, id DESC`.
 }
 ```
 
+Mọi lỗi REST, kể cả lỗi từ security filter và rate-limit filter, phải dùng cùng cấu trúc `ErrorResponse` này.
+
 | HTTP | Ý nghĩa                                           |
 | ----:| ------------------------------------------------- |
 | 200  | Read hoặc Update thành công                       |
@@ -943,6 +945,7 @@ Thứ tự mặc định: `createdAt DESC, id DESC`.
 - Request đã đăng nhập dùng user ID làm key.
 - Register và Login dùng client IP.
 - Vượt giới hạn trả HTTP 429.
+- Response 429 có code `RATE_LIMIT_EXCEEDED` và header `Retry-After: 60`.
 - Token bucket chạy trong memory cho một Backend instance.
 
 ---

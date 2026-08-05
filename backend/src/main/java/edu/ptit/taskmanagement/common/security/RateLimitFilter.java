@@ -5,6 +5,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -19,12 +21,18 @@ import java.util.concurrent.ConcurrentHashMap;
 public class RateLimitFilter extends OncePerRequestFilter {
     private static final long RATE_LIMIT_WINDOW_SECONDS = 60L;
     private static final int EMPTY_TOKEN_COUNT = 0;
+    private static final String RETRY_AFTER_SECONDS = "60";
 
     private final int requestsPerMinute;
+    private final SecurityErrorWriter securityErrorWriter;
     private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
 
-    public RateLimitFilter(@Value("${app.security.rate-limit.requests-per-minute}") int requestsPerMinute) {
+    public RateLimitFilter(
+            @Value("${app.security.rate-limit.requests-per-minute}") int requestsPerMinute,
+            SecurityErrorWriter securityErrorWriter
+    ) {
         this.requestsPerMinute = requestsPerMinute;
+        this.securityErrorWriter = securityErrorWriter;
     }
 
     @Override
@@ -34,9 +42,14 @@ public class RateLimitFilter extends OncePerRequestFilter {
         Bucket bucket = buckets.computeIfAbsent(key, ignored -> new Bucket(requestsPerMinute, Instant.now().getEpochSecond()));
 
         if (!bucket.tryConsume(requestsPerMinute)) {
-            response.setStatus(429);
-            response.setContentType("application/json");
-            response.getWriter().write("{\"message\":\"Rate limit exceeded\"}");
+            response.setHeader(HttpHeaders.RETRY_AFTER, RETRY_AFTER_SECONDS);
+            securityErrorWriter.write(
+                    request,
+                    response,
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "RATE_LIMIT_EXCEEDED",
+                    "Rate limit exceeded"
+            );
             return;
         }
 

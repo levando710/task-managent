@@ -40,7 +40,7 @@ const router = createBrowserRouter(
 
 export function AppRoutes() {
   const { isRestoring } = useAuth()
-  if (isRestoring) return <RouteLoading message="Restoring your session…" />
+  if (isRestoring) return <RouteLoading message="Restoring your session..." />
 
   return <RouterProvider router={router} fallbackElement={<RouteLoading />} />
 }

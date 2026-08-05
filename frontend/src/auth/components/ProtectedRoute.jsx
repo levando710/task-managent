@@ -9,7 +9,7 @@ export function ProtectedRoute() {
   const navigation = useNavigation()
 
   if (isRestoring) {
-    return <RouteLoading message="Restoring your session…" />
+    return <RouteLoading message="Restoring your session..." />
   }
 
   if (navigation.state === 'loading') return <RouteLoading />
