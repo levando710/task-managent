@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLoaderData, useNavigate } from 'react-router-dom'
 import { buildProjectDetailPath, RoutePath } from '../../routes/routePath'
 import { ProjectRole } from '../../projects/constants/projectRole'
+import { CommentSection } from '../../comments/components/CommentSection'
 import { useToast } from '../../shared/toast/useToast'
 import { taskApi } from '../api/taskApi'
 import { DeleteTaskDialog } from '../components/DeleteTaskDialog'
@@ -11,7 +12,7 @@ import { TaskStatusTransitions, TaskTransitionLabel } from '../constants/taskTra
 import { getTaskError } from '../utils/taskError'
 
 export function TaskDetailPage() {
-  const { task: loadedTask, project } = useLoaderData()
+  const { task: loadedTask, project, comments } = useLoaderData()
   const navigate = useNavigate()
   const { showToast } = useToast()
   const [task, setTask] = useState(loadedTask)
@@ -102,6 +103,8 @@ export function TaskDetailPage() {
             )) : <p>View-only access</p>}
           </div>
         </section>
+
+        <CommentSection taskId={task.id} initialComments={comments} canWrite={canWrite} />
       </section>
 
       {isEditOpen && (

@@ -398,6 +398,7 @@ attachments ..> shared
 - `tasks(project_id, assignee_id)` tham chiếu `project_members(project_id, user_id)`, nên assignee luôn là member của đúng Project.
 - Watcher, người viết Comment và người upload Attachment phải là member của Project tại thời điểm thao tác; service kiểm tra vì quan hệ này đi qua Task.
 - Comment có tối đa hai cấp: comment gốc có `parent_comment_id = NULL`, reply tham chiếu trực tiếp comment gốc; backend từ chối reply của một reply.
+- Xóa Comment là soft delete qua `deleted_at`; nội dung bị ẩn nhưng reply và cấu trúc hội thoại được giữ lại.
 - Một Project luôn phải còn ít nhất một Owner.
 - Một Task có tối đa 5 Attachment.
 - Mỗi Attachment tối đa 10 MB.
@@ -488,6 +489,7 @@ entity COMMENTS {
   * author_id : BIGINT <<FK>>
   parent_comment_id : BIGINT <<FK>>
   * content : TEXT
+  deleted_at : DATETIME(6)
   * created_at : DATETIME(6)
   * updated_at : DATETIME(6)
 }
@@ -607,7 +609,7 @@ NOTIFICATION_EVENTS -[hidden]right- NOTIFICATION_RECIPIENTS
 | `tasks.(project_id, assignee_id) -> project_members.(project_id, user_id)` | `RESTRICT`; bỏ gán trước khi xóa member |
 | `comments.task_id -> tasks.id` | `CASCADE` |
 | `comments.author_id -> users.id` | `RESTRICT` để giữ lịch sử tác giả |
-| `comments.parent_comment_id -> comments.id` | `CASCADE`; xóa comment gốc thì xóa các reply |
+| `comments.parent_comment_id -> comments.id` | `RESTRICT`; API soft delete comment để giữ các reply |
 | `task_watchers.task_id -> tasks.id` | `CASCADE` |
 | `task_watchers.user_id -> users.id` | `CASCADE` |
 | `attachments.task_id -> tasks.id` | `CASCADE`; service phải xóa object trong S3/MinIO |

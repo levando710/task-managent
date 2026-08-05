@@ -1,10 +1,14 @@
 import { taskApi } from '../api/taskApi'
+import { commentApi } from '../../comments/api/commentApi'
 import { projectApi } from '../../projects/api/projectApi'
 import { requireAuthenticated } from '../../shared/routing/requireAuthenticated'
 
 export async function taskDetailLoader({ params }) {
   requireAuthenticated()
   const { data: task } = await taskApi.findById(params.taskId)
-  const { data: project } = await projectApi.findById(task.projectId)
-  return { task, project }
+  const [{ data: project }, { data: comments }] = await Promise.all([
+    projectApi.findById(task.projectId),
+    commentApi.findAll(task.id),
+  ])
+  return { task, project, comments }
 }
