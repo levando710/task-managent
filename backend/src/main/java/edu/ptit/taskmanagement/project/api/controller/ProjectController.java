@@ -1,10 +1,12 @@
 package edu.ptit.taskmanagement.project.api.controller;
 
+import edu.ptit.taskmanagement.common.config.OpenApiConfig;
 import edu.ptit.taskmanagement.common.security.AuthenticatedUser;
 import edu.ptit.taskmanagement.project.api.dto.CreateProjectRequest;
 import edu.ptit.taskmanagement.project.api.dto.ProjectResponse;
 import edu.ptit.taskmanagement.project.api.dto.UpdateProjectRequest;
 import edu.ptit.taskmanagement.project.application.service.ProjectService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +24,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/projects")
+@SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
 public class ProjectController {
     private final ProjectService projectService;
 

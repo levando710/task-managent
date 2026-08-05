@@ -4,7 +4,9 @@ import edu.ptit.taskmanagement.comment.api.dto.CommentResponse;
 import edu.ptit.taskmanagement.comment.api.dto.CreateCommentRequest;
 import edu.ptit.taskmanagement.comment.api.dto.UpdateCommentRequest;
 import edu.ptit.taskmanagement.comment.application.service.CommentService;
+import edu.ptit.taskmanagement.common.config.OpenApiConfig;
 import edu.ptit.taskmanagement.common.security.AuthenticatedUser;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +24,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1")
+@SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
 public class CommentController {
     private final CommentService commentService;
 

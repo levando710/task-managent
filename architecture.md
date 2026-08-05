@@ -904,6 +904,12 @@ Thứ tự mặc định: `createdAt DESC, id DESC`.
 | PATCH  | `/api/v1/notifications/{id}/read` | Notification owner |
 | PATCH  | `/api/v1/notifications/read-all`  | Current user       |
 
+## 11.8 OpenAPI
+
+- OpenAPI JSON: `/v3/api-docs`.
+- Swagger UI: `/swagger-ui.html`.
+- Các endpoint Project, Task và Comment khai báo security scheme `bearerAuth` dạng JWT bearer.
+
 ---
 
 # 12. Error response

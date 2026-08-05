@@ -1,6 +1,7 @@
 package edu.ptit.taskmanagement.task.api.controller;
 
 import edu.ptit.taskmanagement.common.api.dto.PageResponse;
+import edu.ptit.taskmanagement.common.config.OpenApiConfig;
 import edu.ptit.taskmanagement.common.security.AuthenticatedUser;
 import edu.ptit.taskmanagement.task.api.dto.CreateTaskRequest;
 import edu.ptit.taskmanagement.task.api.dto.TaskResponse;
@@ -9,6 +10,7 @@ import edu.ptit.taskmanagement.task.api.dto.UpdateTaskStatusRequest;
 import edu.ptit.taskmanagement.task.application.service.TaskService;
 import edu.ptit.taskmanagement.task.domain.enums.TaskPriority;
 import edu.ptit.taskmanagement.task.domain.enums.TaskStatus;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1")
+@SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
 public class TaskController {
     private final TaskService taskService;
 

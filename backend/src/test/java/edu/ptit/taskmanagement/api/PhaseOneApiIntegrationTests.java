@@ -74,6 +74,18 @@ class PhaseOneApiIntegrationTests {
     }
 
     @Test
+    void openApiDescribesPhaseOneEndpointsAndBearerAuthentication() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.info.title").value("Task Management API"))
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
+                .andExpect(jsonPath("$.paths").isMap())
+                .andExpect(jsonPath("$.paths['/api/v1/auth/login']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/projects/{projectId}/tasks']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/tasks/{taskId}/comments']").exists());
+    }
+
+    @Test
     void projectTaskAndTwoLevelCommentFlowWorksAcrossHttpBoundary() throws Exception {
         User owner = createUser("http-owner@example.com");
         User outsider = createUser("http-outsider@example.com");
