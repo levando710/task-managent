@@ -387,14 +387,27 @@ attachments ..> shared
 
 ## 7.1 Quy tắc dữ liệu
 
+- ERD bên dưới là mô hình đích sau Phase 3. Mỗi Phase phải tạo schema bằng migration, không tạo sẵn bảng chưa dùng.
+- Đây là physical ERD theo Crow's Foot: mỗi quan hệ N–N được tách thành hai quan hệ 1–N qua bảng nối, không dùng UML association class.
+- Phase 1 gồm `users`, `refresh_tokens`, `projects`, `project_members`, `tasks`, `comments`.
+- Phase 2 bổ sung `task_watchers`, `attachments` và `tasks.assignee_id`.
+- Phase 3 bổ sung `notification_events` và `notification_recipients`.
 - Khi tạo Project, hệ thống tạo luôn một `project_members` record với role `OWNER`.
 - Mọi kiểm tra quyền Project dựa vào `project_members`.
-- `projects.created_by` chỉ lưu người tạo.
-- Assignee phải là member của Project.
+- `projects.created_by` chỉ là dữ liệu audit, không phải nguồn xác định Owner hiện tại.
+- `tasks(project_id, assignee_id)` tham chiếu `project_members(project_id, user_id)`, nên assignee luôn là member của đúng Project.
+- Watcher, người viết Comment và người upload Attachment phải là member của Project tại thời điểm thao tác; service kiểm tra vì quan hệ này đi qua Task.
+- Comment có tối đa hai cấp: comment gốc có `parent_comment_id = NULL`, reply tham chiếu trực tiếp comment gốc; backend từ chối reply của một reply.
 - Một Project luôn phải còn ít nhất một Owner.
 - Một Task có tối đa 5 Attachment.
 - Mỗi Attachment tối đa 10 MB.
 - Refresh token chỉ lưu hash.
+- Khi rotate hoặc revoke refresh token, repository khóa bản ghi token bằng `PESSIMISTIC_WRITE`; không dùng cột `version` cho refresh token.
+- Email được trim, chuyển lowercase trước khi lưu và có unique constraint.
+- Các giá trị thời gian được lưu theo UTC bằng `DATETIME(6)`.
+- `role`, `status`, `priority` và `notification type` là các miền giá trị có `CHECK` constraint.
+- Mỗi `notification_events` tham chiếu đúng một target trong `project_id`, `task_id`, `comment_id`; không lặp lại quan hệ cha có thể suy ra bằng JOIN.
+- Các bảng nối thuần túy dùng khóa chính ghép, không tạo cột `id` không mang ý nghĩa nghiệp vụ.
 
 ## 7.2 ERD
 
@@ -404,16 +417,24 @@ title Entity Relationship Diagram - Task Management System
 
 hide methods
 hide stereotypes
+hide circle
 skinparam linetype ortho
 skinparam shadowing false
+skinparam nodesep 45
+skinparam ranksep 70
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor white
+skinparam classBorderColor #555555
+skinparam ArrowColor #555555
+skinparam defaultFontName Arial
 
 entity USERS {
   * id : BIGINT <<PK>>
   --
   * email : VARCHAR(255) <<UK>>
   * password_hash : VARCHAR(255)
-  * created_at : DATETIME
-  * updated_at : DATETIME
+  * created_at : DATETIME(6)
+  * updated_at : DATETIME(6)
 }
 
 entity REFRESH_TOKENS {
@@ -421,11 +442,11 @@ entity REFRESH_TOKENS {
   --
   * user_id : BIGINT <<FK>>
   * token_hash : VARCHAR(255) <<UK>>
-  * expires_at : DATETIME
-  revoked_at : DATETIME
+  * expires_at : DATETIME(6)
+  revoked_at : DATETIME(6)
   replaced_by_token_id : BIGINT <<FK>>
-  revoked_reason : VARCHAR(50)
-  * created_at : DATETIME
+  revoked_reason : VARCHAR(100)
+  * created_at : DATETIME(6)
 }
 
 entity PROJECTS {
@@ -434,17 +455,16 @@ entity PROJECTS {
   * created_by : BIGINT <<FK>>
   * name : VARCHAR(255)
   description : TEXT
-  * created_at : DATETIME
-  * updated_at : DATETIME
+  * created_at : DATETIME(6)
+  * updated_at : DATETIME(6)
 }
 
 entity PROJECT_MEMBERS {
-  * id : BIGINT <<PK>>
+  * project_id : BIGINT <<PK, FK>>
+  * user_id : BIGINT <<PK, FK>>
   --
-  * project_id : BIGINT <<FK>>
-  * user_id : BIGINT <<FK>>
   * role : VARCHAR(20)
-  * created_at : DATETIME
+  * created_at : DATETIME(6)
 }
 
 entity TASKS {
@@ -457,8 +477,8 @@ entity TASKS {
   * status : VARCHAR(20)
   * priority : VARCHAR(20)
   * version : BIGINT
-  * created_at : DATETIME
-  * updated_at : DATETIME
+  * created_at : DATETIME(6)
+  * updated_at : DATETIME(6)
 }
 
 entity COMMENTS {
@@ -466,17 +486,17 @@ entity COMMENTS {
   --
   * task_id : BIGINT <<FK>>
   * author_id : BIGINT <<FK>>
+  parent_comment_id : BIGINT <<FK>>
   * content : TEXT
-  * created_at : DATETIME
-  * updated_at : DATETIME
+  * created_at : DATETIME(6)
+  * updated_at : DATETIME(6)
 }
 
 entity TASK_WATCHERS {
-  * id : BIGINT <<PK>>
+  * task_id : BIGINT <<PK, FK>>
+  * user_id : BIGINT <<PK, FK>>
   --
-  * task_id : BIGINT <<FK>>
-  * user_id : BIGINT <<FK>>
-  * created_at : DATETIME
+  * created_at : DATETIME(6)
 }
 
 entity ATTACHMENTS {
@@ -488,49 +508,124 @@ entity ATTACHMENTS {
   * original_filename : VARCHAR(255)
   * content_type : VARCHAR(100)
   * size_bytes : BIGINT
-  * created_at : DATETIME
+  * created_at : DATETIME(6)
 }
 
-entity NOTIFICATIONS {
+entity NOTIFICATION_EVENTS {
   * id : BIGINT <<PK>>
   --
-  * user_id : BIGINT <<FK>>
+  actor_id : BIGINT <<FK>>
+  project_id : BIGINT <<FK>>
+  task_id : BIGINT <<FK>>
+  comment_id : BIGINT <<FK>>
   * type : VARCHAR(50)
   * payload : JSON
-  read_at : DATETIME
-  * created_at : DATETIME
+  * created_at : DATETIME(6)
 }
 
-USERS ||--o{ REFRESH_TOKENS : owns
-USERS ||--o{ PROJECTS : creates
-USERS ||--o{ PROJECT_MEMBERS : joins
-PROJECTS ||--o{ PROJECT_MEMBERS : has
-PROJECTS ||--o{ TASKS : contains
-USERS ||--o{ TASKS : assigned
-TASKS ||--o{ COMMENTS : has
-USERS ||--o{ COMMENTS : writes
-TASKS ||--o{ TASK_WATCHERS : watched_by
-USERS ||--o{ TASK_WATCHERS : watches
-TASKS ||--o{ ATTACHMENTS : has
-USERS ||--o{ ATTACHMENTS : uploads
-USERS ||--o{ NOTIFICATIONS : receives
+entity NOTIFICATION_RECIPIENTS {
+  * event_id : BIGINT <<PK, FK>>
+  * user_id : BIGINT <<PK, FK>>
+  --
+  read_at : DATETIME(6)
+}
+
+USERS ||--o{ REFRESH_TOKENS
+USERS ||--o{ PROJECTS
+USERS ||--o{ PROJECT_MEMBERS
+PROJECTS ||--o{ PROJECT_MEMBERS
+PROJECTS ||--o{ TASKS
+PROJECT_MEMBERS |o--o{ TASKS
+TASKS ||--o{ COMMENTS
+USERS ||--o{ COMMENTS
+COMMENTS "parent 0..1" -- "0..* replies" COMMENTS : replies
+TASKS ||--o{ TASK_WATCHERS
+USERS ||--o{ TASK_WATCHERS
+TASKS ||--o{ ATTACHMENTS
+USERS ||--o{ ATTACHMENTS
+USERS |o--o{ NOTIFICATION_EVENTS
+PROJECTS |o--o{ NOTIFICATION_EVENTS
+TASKS |o--o{ NOTIFICATION_EVENTS
+COMMENTS |o--o{ NOTIFICATION_EVENTS
+NOTIFICATION_EVENTS ||--|{ NOTIFICATION_RECIPIENTS
+USERS ||--o{ NOTIFICATION_RECIPIENTS
+
+' Lưới bố cục kiểu physical ERD: bảng nghiệp vụ ở hàng trên,
+' bảng nối/phụ thuộc ở hàng dưới. Các đường hidden chỉ điều khiển vị trí.
+USERS -[hidden]right- PROJECTS
+PROJECTS -[hidden]right- TASKS
+TASKS -[hidden]right- COMMENTS
+COMMENTS -[hidden]right- ATTACHMENTS
+
+USERS -[hidden]down- REFRESH_TOKENS
+PROJECTS -[hidden]down- PROJECT_MEMBERS
+TASKS -[hidden]down- TASK_WATCHERS
+COMMENTS -[hidden]down- NOTIFICATION_EVENTS
+ATTACHMENTS -[hidden]down- NOTIFICATION_RECIPIENTS
+
+REFRESH_TOKENS -[hidden]right- PROJECT_MEMBERS
+PROJECT_MEMBERS -[hidden]right- TASK_WATCHERS
+TASK_WATCHERS -[hidden]right- NOTIFICATION_EVENTS
+NOTIFICATION_EVENTS -[hidden]right- NOTIFICATION_RECIPIENTS
 
 @enduml
 ```
 
 ## 7.3 Index
 
-| Bảng              | Index                               |
-| ----------------- | ----------------------------------- |
-| `project_members` | `(project_id, user_id)` unique      |
-| `project_members` | `(user_id, project_id)`             |
-| `project_members` | `(project_id, role)`                |
-| `tasks`           | `(project_id, status, priority)`    |
-| `tasks`           | `(project_id, created_at, id)`      |
-| `comments`        | `(task_id, created_at, id)`         |
-| `task_watchers`   | `(task_id, user_id)` unique         |
-| `notifications`   | `(user_id, read_at, created_at)`    |
-| `refresh_tokens`  | `(user_id, revoked_at, expires_at)` |
+| Bảng                       | Khóa/Index                                 | Mục đích |
+| -------------------------- | ------------------------------------------ | -------- |
+| `users`                    | `UNIQUE(email)`                            | Email chuẩn hóa không trùng |
+| `refresh_tokens`           | `UNIQUE(token_hash)`                       | Tra token bằng hash |
+| `refresh_tokens`           | `(user_id, revoked_at)`                    | Thu hồi các phiên đang hoạt động |
+| `refresh_tokens`           | `(expires_at)`                             | Dọn token hết hạn |
+| `projects`                 | `(created_by, created_at, id)`             | Audit project theo người tạo |
+| `project_members`          | `PRIMARY KEY(project_id, user_id)`         | Một user chỉ có một role trong Project |
+| `project_members`          | `(user_id, project_id)`                    | Danh sách Project của user |
+| `project_members`          | `(project_id, role)`                       | Kiểm tra Owner/Editor/Viewer |
+| `tasks`                    | `(project_id, assignee_id)` foreign key    | Assignee thuộc đúng Project |
+| `tasks`                    | `(project_id, status, priority)`           | Lọc Task |
+| `tasks`                    | `(project_id, created_at, id)`             | Phân trang Task ổn định |
+| `comments`                 | `(task_id, parent_comment_id, created_at, id)` | Đọc comment gốc và reply theo Task |
+| `task_watchers`            | `PRIMARY KEY(task_id, user_id)`            | Không trùng watcher |
+| `task_watchers`            | `(user_id, task_id)`                       | Các Task user đang theo dõi |
+| `attachments`              | `UNIQUE(object_key)`                       | Mỗi object trong storage là duy nhất |
+| `attachments`              | `(task_id, created_at, id)`                | Danh sách tệp của Task |
+| `notification_recipients`  | `PRIMARY KEY(event_id, user_id)`           | Một event chỉ gửi một lần cho mỗi user |
+| `notification_recipients`  | `(user_id, read_at, event_id)`             | Notification bell và unread state |
+
+## 7.4 Khóa ngoại và quy tắc xóa
+
+| Khóa ngoại | Khi bản ghi cha bị xóa |
+| ---------- | ---------------------- |
+| `refresh_tokens.user_id -> users.id` | `CASCADE` |
+| `refresh_tokens.replaced_by_token_id -> refresh_tokens.id` | `SET NULL` |
+| `projects.created_by -> users.id` | `RESTRICT`; phải chuyển/xóa Project trước khi xóa User |
+| `project_members.project_id -> projects.id` | `CASCADE` |
+| `project_members.user_id -> users.id` | `RESTRICT`; phải rời/chuyển quyền trước khi xóa User |
+| `tasks.project_id -> projects.id` | `CASCADE` |
+| `tasks.(project_id, assignee_id) -> project_members.(project_id, user_id)` | `RESTRICT`; bỏ gán trước khi xóa member |
+| `comments.task_id -> tasks.id` | `CASCADE` |
+| `comments.author_id -> users.id` | `RESTRICT` để giữ lịch sử tác giả |
+| `comments.parent_comment_id -> comments.id` | `CASCADE`; xóa comment gốc thì xóa các reply |
+| `task_watchers.task_id -> tasks.id` | `CASCADE` |
+| `task_watchers.user_id -> users.id` | `CASCADE` |
+| `attachments.task_id -> tasks.id` | `CASCADE`; service phải xóa object trong S3/MinIO |
+| `attachments.uploaded_by -> users.id` | `RESTRICT` để giữ audit |
+| `notification_events.actor_id -> users.id` | `SET NULL` |
+| Các FK đối tượng của `notification_events` | `SET NULL` để giữ lịch sử notification |
+| `notification_recipients.event_id -> notification_events.id` | `CASCADE` |
+| `notification_recipients.user_id -> users.id` | `CASCADE` |
+
+## 7.5 Mức chuẩn hóa
+
+- **1NF:** mỗi cột chứa một giá trị nguyên tử; danh sách member, watcher và recipient được tách thành bảng quan hệ.
+- **2NF:** thuộc tính của bảng nối phụ thuộc vào toàn bộ khóa ghép, ví dụ `project_members.role` phụ thuộc vào `(project_id, user_id)`.
+- **3NF:** thông tin User, Project, Task, Comment và Attachment chỉ được lưu tại bảng sở hữu dữ liệu đó; bảng khác chỉ tham chiếu bằng khóa ngoại.
+- `comments.parent_comment_id` là self-reference; backend bảo đảm parent thuộc cùng Task và chỉ cho phép tối đa hai cấp.
+- `notification_events` có `CHECK` bảo đảm đúng một trong `project_id`, `task_id`, `comment_id` khác `NULL`; quan hệ cha được suy ra bằng JOIN để không lưu dữ liệu bắc cầu.
+- `notification_events.payload` chỉ chứa dữ liệu bổ sung để render; các định danh cần truy vấn hoặc ràng buộc được tách thành cột/FK.
+- Giới hạn “Project luôn có ít nhất một Owner”, “tối đa 5 Attachment/Task” và quyền thao tác là quy tắc liên hàng, được service thực thi trong transaction.
 
 ---
 
@@ -777,8 +872,12 @@ Thứ tự mặc định: `createdAt DESC, id DESC`.
 | ------ | --------------------------------- | ----------------- |
 | GET    | `/api/v1/tasks/{taskId}/comments` | Member            |
 | POST   | `/api/v1/tasks/{taskId}/comments` | Owner/Editor      |
+| POST   | `/api/v1/comments/{commentId}/replies` | Owner/Editor |
 | PATCH  | `/api/v1/comments/{commentId}`    | Author            |
 | DELETE | `/api/v1/comments/{commentId}`    | Author hoặc Owner |
+
+- Endpoint tạo reply chỉ chấp nhận `commentId` của comment gốc thuộc cùng Task; reply của một reply trả `422`.
+- API đọc Comment trả comment gốc kèm danh sách reply, không trả cấu trúc đệ quy sâu hơn hai cấp.
 
 ## 11.6 Attachment
 
