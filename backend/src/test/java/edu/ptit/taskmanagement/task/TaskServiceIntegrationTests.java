@@ -1,7 +1,9 @@
 package edu.ptit.taskmanagement.task;
 
+import edu.ptit.taskmanagement.common.exception.ConflictException;
 import edu.ptit.taskmanagement.common.exception.ForbiddenException;
 import edu.ptit.taskmanagement.common.exception.NotFoundException;
+import edu.ptit.taskmanagement.common.exception.UnprocessableEntityException;
 import edu.ptit.taskmanagement.member.domain.entity.ProjectMember;
 import edu.ptit.taskmanagement.member.domain.enums.ProjectRole;
 import edu.ptit.taskmanagement.member.infrastructure.repository.ProjectMemberRepository;
@@ -10,6 +12,8 @@ import edu.ptit.taskmanagement.project.api.dto.ProjectResponse;
 import edu.ptit.taskmanagement.project.application.service.ProjectService;
 import edu.ptit.taskmanagement.task.api.dto.CreateTaskRequest;
 import edu.ptit.taskmanagement.task.api.dto.TaskResponse;
+import edu.ptit.taskmanagement.task.api.dto.UpdateTaskRequest;
+import edu.ptit.taskmanagement.task.api.dto.UpdateTaskStatusRequest;
 import edu.ptit.taskmanagement.task.application.service.TaskService;
 import edu.ptit.taskmanagement.task.domain.enums.TaskPriority;
 import edu.ptit.taskmanagement.task.domain.enums.TaskStatus;
@@ -138,6 +142,114 @@ class TaskServiceIntegrationTests {
 
         assertThat(violations).extracting(ConstraintViolation::getMessage)
                 .contains("Task title is required", "Task priority is required");
+    }
+
+    @Test
+    void ownerCanUpdateAndDeleteTask() {
+        User owner = createUser("task-update-owner@example.com");
+        ProjectResponse project = createProject(owner, "Update project");
+        TaskResponse created = taskService.create(
+                project.id(),
+                owner.getId(),
+                new CreateTaskRequest("Draft title", null, TaskPriority.LOW)
+        );
+
+        TaskResponse updated = taskService.update(
+                created.id(),
+                owner.getId(),
+                new UpdateTaskRequest("  Ready title  ", "  Ready description  ", TaskPriority.HIGH, created.version())
+        );
+
+        assertThat(updated.title()).isEqualTo("Ready title");
+        assertThat(updated.description()).isEqualTo("Ready description");
+        assertThat(updated.priority()).isEqualTo(TaskPriority.HIGH);
+        assertThat(updated.version()).isGreaterThan(created.version());
+
+        taskService.delete(updated.id(), owner.getId());
+
+        assertThat(taskRepository.findById(updated.id())).isEmpty();
+    }
+
+    @Test
+    void statusChangesFollowStateMachine() {
+        User owner = createUser("task-state-owner@example.com");
+        ProjectResponse project = createProject(owner, "State project");
+        TaskResponse created = taskService.create(
+                project.id(),
+                owner.getId(),
+                new CreateTaskRequest("Stateful task", null, TaskPriority.MEDIUM)
+        );
+
+        assertThatThrownBy(() -> taskService.updateStatus(
+                created.id(),
+                owner.getId(),
+                new UpdateTaskStatusRequest(TaskStatus.DONE, created.version())
+        )).isInstanceOf(UnprocessableEntityException.class)
+                .hasMessageContaining("cannot transition");
+
+        TaskResponse inProgress = taskService.updateStatus(
+                created.id(),
+                owner.getId(),
+                new UpdateTaskStatusRequest(TaskStatus.IN_PROGRESS, created.version())
+        );
+        TaskResponse done = taskService.updateStatus(
+                created.id(),
+                owner.getId(),
+                new UpdateTaskStatusRequest(TaskStatus.DONE, inProgress.version())
+        );
+        TaskResponse reopened = taskService.updateStatus(
+                created.id(),
+                owner.getId(),
+                new UpdateTaskStatusRequest(TaskStatus.IN_PROGRESS, done.version())
+        );
+
+        assertThat(inProgress.status()).isEqualTo(TaskStatus.IN_PROGRESS);
+        assertThat(done.status()).isEqualTo(TaskStatus.DONE);
+        assertThat(reopened.status()).isEqualTo(TaskStatus.IN_PROGRESS);
+    }
+
+    @Test
+    void staleTaskVersionIsRejected() {
+        User owner = createUser("task-version-owner@example.com");
+        ProjectResponse project = createProject(owner, "Version project");
+        TaskResponse created = taskService.create(
+                project.id(),
+                owner.getId(),
+                new CreateTaskRequest("Versioned task", null, TaskPriority.LOW)
+        );
+        taskService.update(
+                created.id(),
+                owner.getId(),
+                new UpdateTaskRequest("First update", null, TaskPriority.MEDIUM, created.version())
+        );
+
+        assertThatThrownBy(() -> taskService.update(
+                created.id(),
+                owner.getId(),
+                new UpdateTaskRequest("Stale update", null, TaskPriority.HIGH, created.version())
+        )).isInstanceOf(ConflictException.class)
+                .hasMessageContaining("reload");
+    }
+
+    @Test
+    void viewerCannotUpdateStatusOrDeleteTask() {
+        User owner = createUser("task-permission-owner@example.com");
+        User viewer = createUser("task-permission-viewer@example.com");
+        ProjectResponse project = createProject(owner, "Permission project");
+        addMember(project.id(), owner.getId(), viewer, ProjectRole.VIEWER);
+        TaskResponse task = taskService.create(
+                project.id(),
+                owner.getId(),
+                new CreateTaskRequest("Protected task", null, TaskPriority.HIGH)
+        );
+
+        assertThatThrownBy(() -> taskService.updateStatus(
+                task.id(),
+                viewer.getId(),
+                new UpdateTaskStatusRequest(TaskStatus.IN_PROGRESS, task.version())
+        )).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> taskService.delete(task.id(), viewer.getId()))
+                .isInstanceOf(ForbiddenException.class);
     }
 
     private ProjectResponse createProject(User owner, String name) {

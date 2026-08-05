@@ -13,11 +13,12 @@ function validate(values) {
   return errors
 }
 
-export function TaskFormPanel({ onClose, onSubmit }) {
+export function TaskFormPanel({ initialTask = null, onClose, onSubmit }) {
+  const isEditing = Boolean(initialTask)
   const [values, setValues] = useState({
-    title: '',
-    description: '',
-    priority: TaskPriority.MEDIUM,
+    title: initialTask?.title ?? '',
+    description: initialTask?.description ?? '',
+    priority: initialTask?.priority ?? TaskPriority.MEDIUM,
   })
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
@@ -44,11 +45,13 @@ export function TaskFormPanel({ onClose, onSubmit }) {
 
     setIsSubmitting(true)
     try {
-      await onSubmit({
+      const task = {
         title: values.title.trim(),
         description: values.description.trim() || null,
         priority: values.priority,
-      })
+      }
+      if (isEditing) task.version = initialTask.version
+      await onSubmit(task)
       onClose()
     } catch (error) {
       const parsed = getTaskError(error)
@@ -70,8 +73,8 @@ export function TaskFormPanel({ onClose, onSubmit }) {
       >
         <div className="create-panel__header">
           <div>
-            <p className="eyebrow">New work item</p>
-            <h2 id="task-form-title">Create a task</h2>
+            <p className="eyebrow">{isEditing ? 'Task settings' : 'New work item'}</p>
+            <h2 id="task-form-title">{isEditing ? 'Edit task' : 'Create a task'}</h2>
           </div>
           <button className="icon-button" type="button" onClick={close} aria-label="Close panel">×</button>
         </div>
@@ -121,7 +124,7 @@ export function TaskFormPanel({ onClose, onSubmit }) {
           <div className="project-form__actions">
             <button className="secondary-button" type="button" onClick={close}>Cancel</button>
             <button className="primary-button primary-button--compact" type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Creating…' : 'Create task'}
+              {isSubmitting ? 'Saving…' : isEditing ? 'Save changes' : 'Create task'}
             </button>
           </div>
         </form>

@@ -12,6 +12,7 @@ public record TaskResponse(
         String description,
         TaskStatus status,
         TaskPriority priority,
+        Long version,
         Instant createdAt,
         Instant updatedAt
 ) {

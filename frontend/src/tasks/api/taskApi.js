@@ -4,4 +4,7 @@ export const taskApi = {
   create: (projectId, task) => httpClient.post(`/projects/${projectId}/tasks`, task),
   findAll: (projectId) => httpClient.get(`/projects/${projectId}/tasks`),
   findById: (taskId) => httpClient.get(`/tasks/${taskId}`),
+  update: (taskId, task) => httpClient.patch(`/tasks/${taskId}`, task),
+  updateStatus: (taskId, status, version) => httpClient.patch(`/tasks/${taskId}/status`, { status, version }),
+  delete: (taskId) => httpClient.delete(`/tasks/${taskId}`),
 }

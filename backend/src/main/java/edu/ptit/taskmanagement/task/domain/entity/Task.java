@@ -22,6 +22,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.util.Set;
+
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
@@ -33,6 +35,10 @@ import lombok.NoArgsConstructor;
         }
 )
 public class Task extends BaseTimeEntity {
+    private static final Set<TaskStatus> TODO_TRANSITIONS = Set.of(TaskStatus.IN_PROGRESS);
+    private static final Set<TaskStatus> IN_PROGRESS_TRANSITIONS = Set.of(TaskStatus.TODO, TaskStatus.DONE);
+    private static final Set<TaskStatus> DONE_TRANSITIONS = Set.of(TaskStatus.IN_PROGRESS);
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -65,5 +71,31 @@ public class Task extends BaseTimeEntity {
         this.description = description;
         this.priority = priority;
         this.status = TaskStatus.TODO;
+    }
+
+    public void update(String title, String description, TaskPriority priority) {
+        this.title = title;
+        this.description = description;
+        this.priority = priority;
+    }
+
+    private boolean canTransitionTo(TaskStatus nextStatus) {
+        return status == nextStatus || allowedTransitions().contains(nextStatus);
+    }
+
+    public Set<TaskStatus> allowedTransitions() {
+        return switch (status) {
+            case TODO -> TODO_TRANSITIONS;
+            case IN_PROGRESS -> IN_PROGRESS_TRANSITIONS;
+            case DONE -> DONE_TRANSITIONS;
+        };
+    }
+
+    public boolean transitionTo(TaskStatus nextStatus) {
+        if (!canTransitionTo(nextStatus)) {
+            return false;
+        }
+        this.status = nextStatus;
+        return true;
     }
 }

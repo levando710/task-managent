@@ -14,6 +14,7 @@ public class TaskResponseMapper {
                 task.getDescription(),
                 task.getStatus(),
                 task.getPriority(),
+                task.getVersion(),
                 task.getCreatedAt(),
                 task.getUpdatedAt()
         );
