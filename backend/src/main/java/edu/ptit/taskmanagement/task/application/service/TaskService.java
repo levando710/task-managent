@@ -1,5 +1,6 @@
 package edu.ptit.taskmanagement.task.application.service;
 
+import edu.ptit.taskmanagement.common.api.dto.PageResponse;
 import edu.ptit.taskmanagement.common.exception.ConflictException;
 import edu.ptit.taskmanagement.common.exception.NotFoundException;
 import edu.ptit.taskmanagement.common.exception.UnprocessableEntityException;
@@ -12,12 +13,15 @@ import edu.ptit.taskmanagement.task.api.dto.UpdateTaskRequest;
 import edu.ptit.taskmanagement.task.api.dto.UpdateTaskStatusRequest;
 import edu.ptit.taskmanagement.task.application.mapper.TaskResponseMapper;
 import edu.ptit.taskmanagement.task.domain.entity.Task;
+import edu.ptit.taskmanagement.task.domain.enums.TaskPriority;
 import edu.ptit.taskmanagement.task.domain.enums.TaskStatus;
 import edu.ptit.taskmanagement.task.infrastructure.repository.TaskRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -52,11 +56,29 @@ public class TaskService {
     }
 
     @Transactional(readOnly = true)
-    public List<TaskResponse> findAll(Long projectId, Long userId) {
+    public PageResponse<TaskResponse> findAll(
+            Long projectId,
+            Long userId,
+            String keyword,
+            TaskStatus status,
+            TaskPriority priority,
+            int page,
+            int size
+    ) {
         projectPermissionService.requireMember(projectId, userId);
-        return taskRepository.findAllByProjectIdOrderByCreatedAtDescIdDesc(projectId).stream()
-                .map(taskResponseMapper::toResponse)
-                .toList();
+        PageRequest pageRequest = PageRequest.of(
+                page,
+                size,
+                Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
+        );
+        Page<TaskResponse> result = taskRepository.search(
+                projectId,
+                normalizeKeyword(keyword),
+                status,
+                priority,
+                pageRequest
+        ).map(taskResponseMapper::toResponse);
+        return PageResponse.from(result);
     }
 
     @Transactional(readOnly = true)
@@ -133,5 +155,12 @@ public class TaskService {
             return null;
         }
         return description.trim();
+    }
+
+    private String normalizeKeyword(String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return null;
+        }
+        return keyword.trim();
     }
 }

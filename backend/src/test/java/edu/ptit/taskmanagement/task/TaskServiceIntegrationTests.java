@@ -1,5 +1,6 @@
 package edu.ptit.taskmanagement.task;
 
+import edu.ptit.taskmanagement.common.api.dto.PageResponse;
 import edu.ptit.taskmanagement.common.exception.ConflictException;
 import edu.ptit.taskmanagement.common.exception.ForbiddenException;
 import edu.ptit.taskmanagement.common.exception.NotFoundException;
@@ -28,7 +29,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -109,11 +109,11 @@ class TaskServiceIntegrationTests {
                 new CreateTaskRequest("Private task", null, TaskPriority.LOW)
         );
 
-        List<TaskResponse> tasks = taskService.findAll(project.id(), owner.getId());
+        PageResponse<TaskResponse> tasks = findTasks(project.id(), owner.getId());
 
-        assertThat(tasks).extracting(TaskResponse::id).containsExactly(created.id());
+        assertThat(tasks.content()).extracting(TaskResponse::id).containsExactly(created.id());
         assertThat(taskService.findById(created.id(), owner.getId()).projectId()).isEqualTo(project.id());
-        assertThatThrownBy(() -> taskService.findAll(project.id(), outsider.getId()))
+        assertThatThrownBy(() -> findTasks(project.id(), outsider.getId()))
                 .isInstanceOf(NotFoundException.class);
         assertThatThrownBy(() -> taskService.findById(created.id(), outsider.getId()))
                 .isInstanceOf(NotFoundException.class);
@@ -252,8 +252,50 @@ class TaskServiceIntegrationTests {
                 .isInstanceOf(ForbiddenException.class);
     }
 
+    @Test
+    void taskListSupportsSearchFiltersAndStablePagination() {
+        User owner = createUser("task-filter-owner@example.com");
+        ProjectResponse project = createProject(owner, "Filtered project");
+        TaskResponse release = taskService.create(
+                project.id(),
+                owner.getId(),
+                new CreateTaskRequest("Prepare release", "Verify production", TaskPriority.HIGH)
+        );
+        TaskResponse documentation = taskService.create(
+                project.id(),
+                owner.getId(),
+                new CreateTaskRequest("Write guide", "Release notes", TaskPriority.MEDIUM)
+        );
+        TaskResponse inProgress = taskService.updateStatus(
+                release.id(),
+                owner.getId(),
+                new UpdateTaskStatusRequest(TaskStatus.IN_PROGRESS, release.version())
+        );
+
+        PageResponse<TaskResponse> keywordResult = taskService.findAll(
+                project.id(), owner.getId(), "  RELEASE  ", null, null, 0, 10
+        );
+        PageResponse<TaskResponse> filteredResult = taskService.findAll(
+                project.id(), owner.getId(), null, TaskStatus.IN_PROGRESS, TaskPriority.HIGH, 0, 10
+        );
+        PageResponse<TaskResponse> secondPage = taskService.findAll(
+                project.id(), owner.getId(), null, null, null, 1, 1
+        );
+
+        assertThat(keywordResult.content()).extracting(TaskResponse::id)
+                .containsExactlyInAnyOrder(inProgress.id(), documentation.id());
+        assertThat(filteredResult.content()).extracting(TaskResponse::id).containsExactly(inProgress.id());
+        assertThat(secondPage.totalElements()).isEqualTo(2);
+        assertThat(secondPage.totalPages()).isEqualTo(2);
+        assertThat(secondPage.content()).extracting(TaskResponse::id).containsExactly(inProgress.id());
+    }
+
     private ProjectResponse createProject(User owner, String name) {
         return projectService.create(owner.getId(), new CreateProjectRequest(name, null));
+    }
+
+    private PageResponse<TaskResponse> findTasks(Long projectId, Long userId) {
+        return taskService.findAll(projectId, userId, null, null, null, 0, 10);
     }
 
     private void addMember(Long projectId, Long ownerId, User user, ProjectRole role) {

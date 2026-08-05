@@ -8,15 +8,17 @@ export async function projectListLoader() {
   return data
 }
 
-export async function projectDetailLoader({ params }) {
+export async function projectDetailLoader({ params, request }) {
   requireAuthenticated()
+  const url = new URL(request.url)
+  const taskQuery = Object.fromEntries(url.searchParams.entries())
   const [projectResponse, tasksResponse] = await Promise.all([
     projectApi.findById(params.projectId),
-    taskApi.findAll(params.projectId),
+    taskApi.findAll(params.projectId, taskQuery),
   ])
 
   return {
     project: projectResponse.data,
-    tasks: tasksResponse.data,
+    taskPage: tasksResponse.data,
   }
 }

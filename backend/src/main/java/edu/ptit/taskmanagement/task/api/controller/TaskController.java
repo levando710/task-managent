@@ -1,12 +1,18 @@
 package edu.ptit.taskmanagement.task.api.controller;
 
+import edu.ptit.taskmanagement.common.api.dto.PageResponse;
 import edu.ptit.taskmanagement.common.security.AuthenticatedUser;
 import edu.ptit.taskmanagement.task.api.dto.CreateTaskRequest;
 import edu.ptit.taskmanagement.task.api.dto.TaskResponse;
 import edu.ptit.taskmanagement.task.api.dto.UpdateTaskRequest;
 import edu.ptit.taskmanagement.task.api.dto.UpdateTaskStatusRequest;
 import edu.ptit.taskmanagement.task.application.service.TaskService;
+import edu.ptit.taskmanagement.task.domain.enums.TaskPriority;
+import edu.ptit.taskmanagement.task.domain.enums.TaskStatus;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -17,9 +23,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -41,11 +46,24 @@ public class TaskController {
     }
 
     @GetMapping("/projects/{projectId}/tasks")
-    public ResponseEntity<List<TaskResponse>> findAll(
+    public ResponseEntity<PageResponse<TaskResponse>> findAll(
             @PathVariable Long projectId,
-            @AuthenticationPrincipal AuthenticatedUser currentUser
+            @AuthenticationPrincipal AuthenticatedUser currentUser,
+            @RequestParam(required = false) @Size(max = 200) String keyword,
+            @RequestParam(required = false) TaskStatus status,
+            @RequestParam(required = false) TaskPriority priority,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size
     ) {
-        return ResponseEntity.ok(taskService.findAll(projectId, currentUser.id()));
+        return ResponseEntity.ok(taskService.findAll(
+                projectId,
+                currentUser.id(),
+                keyword,
+                status,
+                priority,
+                page,
+                size
+        ));
     }
 
     @GetMapping("/tasks/{taskId}")

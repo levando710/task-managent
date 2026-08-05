@@ -848,21 +848,23 @@ Status chỉ thay đổi qua endpoint riêng:
 
 Query:
 
-- `title`
-- `status`
-- `priority`
-- `startAt`
-- `maxResults`
+- `keyword`: tìm không phân biệt hoa thường trong title và description, tối đa 200 ký tự.
+- `status`: `TODO`, `IN_PROGRESS` hoặc `DONE`.
+- `priority`: `LOW`, `MEDIUM` hoặc `HIGH`.
+- `page`: chỉ số trang bắt đầu từ `0`, mặc định `0`.
+- `size`: số phần tử mỗi trang, mặc định `10`, tối đa `50`.
 
 Response:
 
 ```json
 {
-  "startAt": 0,
-  "maxResults": 20,
-  "total": 57,
-  "isLast": false,
-  "items": []
+  "content": [],
+  "page": 0,
+  "size": 10,
+  "totalElements": 57,
+  "totalPages": 6,
+  "first": true,
+  "last": false
 }
 ```
 
