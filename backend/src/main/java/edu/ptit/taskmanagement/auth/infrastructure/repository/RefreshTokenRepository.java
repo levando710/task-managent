@@ -9,13 +9,16 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<RefreshToken> findByTokenHash(String tokenHash);
 
-    @Modifying
+    List<RefreshToken> findAllByUserIdOrderById(Long userId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             update RefreshToken token
             set token.revokedAt = :revokedAt,

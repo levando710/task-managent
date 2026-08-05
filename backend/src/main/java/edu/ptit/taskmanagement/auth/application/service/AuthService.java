@@ -74,7 +74,6 @@ public class AuthService {
         return new LoginResult(response, refreshToken, refreshTokenService.refreshTokenMaxAgeSeconds());
     }
 
-    @Transactional
     public LoginResult refresh(String refreshToken) {
         RefreshTokenService.RotatedRefreshToken rotatedRefreshToken = refreshTokenService.rotate(refreshToken);
         String accessToken = jwtService.generateAccessToken(rotatedRefreshToken.user().getId());
@@ -82,7 +81,6 @@ public class AuthService {
         return new LoginResult(response, rotatedRefreshToken.rawToken(), rotatedRefreshToken.maxAgeSeconds());
     }
 
-    @Transactional
     public void logout(String refreshToken) {
         refreshTokenService.revoke(refreshToken);
     }

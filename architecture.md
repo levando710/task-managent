@@ -696,7 +696,7 @@ Axios -> AuthController : POST /api/v1/auth/refresh\nHttpOnly cookie
 AuthController -> AuthService : refresh(rawToken)
 AuthService -> AuthService : Hash raw token
 AuthService -> Repository : findByTokenHash(hash)
-Repository -> MySQL : SELECT refresh token
+Repository -> MySQL : SELECT refresh token FOR UPDATE
 MySQL --> Repository : Token / null
 Repository --> AuthService : Token / null
 
@@ -722,6 +722,8 @@ end
 
 @enduml
 ```
+
+Rotation và revoke chạy trong transaction sở hữu bởi `RefreshTokenService`. Các nhánh phát hiện token hết hạn hoặc bị reuse vẫn commit trạng thái revoke trước khi trả HTTP 401; nếu rollback, token bị lộ có thể tiếp tục tồn tại như một phiên active.
 
 ## 8.4 Logout
 

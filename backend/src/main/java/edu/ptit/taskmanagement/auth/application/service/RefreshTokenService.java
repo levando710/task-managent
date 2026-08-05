@@ -44,7 +44,7 @@ public class RefreshTokenService {
         return rawToken;
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = UnauthorizedException.class)
     public RotatedRefreshToken rotate(String rawToken) {
         RefreshToken currentToken = findToken(rawToken);
         User user = currentToken.getUser();
@@ -71,7 +71,7 @@ public class RefreshTokenService {
         refreshTokenRepository.save(newToken);
 
         currentToken.revoke("ROTATED");
-        currentToken.setReplacedByToken(newToken);
+        currentToken.replaceWith(newToken);
 
         return new RotatedRefreshToken(user, newRawToken, refreshTokenMaxAgeSeconds());
     }
