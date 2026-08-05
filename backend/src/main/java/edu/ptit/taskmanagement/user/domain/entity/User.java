@@ -2,6 +2,7 @@ package edu.ptit.taskmanagement.user.domain.entity;
 
 import edu.ptit.taskmanagement.auth.domain.entity.RefreshToken;
 import edu.ptit.taskmanagement.common.domain.entity.BaseTimeEntity;
+import edu.ptit.taskmanagement.common.normalization.EmailNormalizer;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -38,7 +39,7 @@ public class User extends BaseTimeEntity {
     private List<RefreshToken> refreshTokens = new ArrayList<>();
 
     public User(String email, String passwordHash) {
-        this.email = email;
+        this.email = EmailNormalizer.normalize(email);
         this.passwordHash = passwordHash;
     }
 }

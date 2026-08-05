@@ -7,6 +7,7 @@ import edu.ptit.taskmanagement.auth.application.mapper.AuthResponseMapper;
 import edu.ptit.taskmanagement.common.exception.ConflictException;
 import edu.ptit.taskmanagement.common.exception.ServiceUnavailableException;
 import edu.ptit.taskmanagement.common.exception.UnauthorizedException;
+import edu.ptit.taskmanagement.common.normalization.EmailNormalizer;
 import edu.ptit.taskmanagement.common.security.JwtService;
 import edu.ptit.taskmanagement.user.domain.entity.User;
 import edu.ptit.taskmanagement.user.infrastructure.repository.UserRepository;
@@ -45,12 +46,13 @@ public class AuthService {
 
     @Transactional
     public LoginResult register(RegisterRequest request) {
+        String normalizedEmail = EmailNormalizer.normalize(request.email());
         // Kiểm tra sớm để trả lỗi nghiệp vụ rõ ràng trước khi đụng vào unique constraint của DB.
-        if (userRepository.existsByEmail(request.email())) {
+        if (userRepository.existsByEmail(normalizedEmail)) {
             throw new ConflictException("EMAIL_ALREADY_REGISTERED", "Email is already registered");
         }
 
-        User user = new User(request.email(), passwordEncoder.encode(request.password()));
+        User user = new User(normalizedEmail, passwordEncoder.encode(request.password()));
         persistUser(user);
 
         String accessToken = jwtService.generateAccessToken(user.getId());
@@ -61,7 +63,7 @@ public class AuthService {
 
     @Transactional
     public LoginResult login(LoginRequest request) {
-        User user = userRepository.findByEmail(request.email())
+        User user = userRepository.findByEmail(EmailNormalizer.normalize(request.email()))
                 .orElseThrow(this::invalidCredentials);
 
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {

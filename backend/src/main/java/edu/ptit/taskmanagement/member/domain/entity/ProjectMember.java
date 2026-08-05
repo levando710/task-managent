@@ -5,18 +5,16 @@ import edu.ptit.taskmanagement.project.domain.entity.Project;
 import edu.ptit.taskmanagement.user.domain.entity.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.MapsId;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -28,24 +26,21 @@ import java.time.Instant;
 @Entity
 @Table(
         name = "project_members",
-        uniqueConstraints = @UniqueConstraint(
-                name = "uk_project_members_project_user",
-                columnNames = {"project_id", "user_id"}
-        ),
         indexes = {
                 @Index(name = "idx_project_members_user_project", columnList = "user_id, project_id"),
                 @Index(name = "idx_project_members_project_role", columnList = "project_id, role")
         }
 )
 public class ProjectMember {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @EmbeddedId
+    private ProjectMemberId id;
 
+    @MapsId("projectId")
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "project_id", nullable = false)
     private Project project;
 
+    @MapsId("userId")
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
@@ -58,6 +53,7 @@ public class ProjectMember {
     private Instant createdAt;
 
     public ProjectMember(Project project, User user, ProjectRole role) {
+        this.id = new ProjectMemberId(project.getId(), user.getId());
         this.project = project;
         this.user = user;
         this.role = role;

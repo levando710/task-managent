@@ -388,6 +388,8 @@ attachments ..> shared
 ## 7.1 Quy tắc dữ liệu
 
 - ERD bên dưới là mô hình đích sau Phase 3. Mỗi Phase phải tạo schema bằng migration, không tạo sẵn bảng chưa dùng.
+- Flyway là nguồn duy nhất thay đổi schema; `V1__create_phase_1_schema.sql` tạo sáu bảng Phase 1 và Hibernate chạy với `ddl-auto=validate`.
+- Database local từng được Hibernate tạo bằng `ddl-auto=update` phải được tạo lại một lần trước khi áp dụng V1; không baseline một schema chưa được kiểm soát.
 - Đây là physical ERD theo Crow's Foot: mỗi quan hệ N–N được tách thành hai quan hệ 1–N qua bảng nối, không dùng UML association class.
 - Phase 1 gồm `users`, `refresh_tokens`, `projects`, `project_members`, `tasks`, `comments`.
 - Phase 2 bổ sung `task_watchers`, `attachments` và `tasks.assignee_id`.
