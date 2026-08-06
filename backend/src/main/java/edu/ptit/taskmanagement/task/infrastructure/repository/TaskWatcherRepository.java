@@ -33,4 +33,13 @@ public interface TaskWatcherRepository extends JpaRepository<TaskWatcher, TaskWa
             @Param("userId") Long userId,
             @Param("taskIds") Collection<Long> taskIds
     );
+
+    @Query("""
+            select distinct watcher.user.id
+            from TaskWatcher watcher, ProjectMember member
+            where watcher.task.id = :taskId
+              and member.project.id = watcher.task.project.id
+              and member.user.id = watcher.user.id
+            """)
+    List<Long> findActiveWatcherUserIds(@Param("taskId") Long taskId);
 }

@@ -3,6 +3,7 @@ package edu.ptit.taskmanagement.comment.application.service;
 import edu.ptit.taskmanagement.comment.api.dto.CommentResponse;
 import edu.ptit.taskmanagement.comment.api.dto.CreateCommentRequest;
 import edu.ptit.taskmanagement.comment.api.dto.UpdateCommentRequest;
+import edu.ptit.taskmanagement.comment.application.event.TaskCommentedEvent;
 import edu.ptit.taskmanagement.comment.application.mapper.CommentResponseMapper;
 import edu.ptit.taskmanagement.comment.domain.entity.Comment;
 import edu.ptit.taskmanagement.comment.infrastructure.repository.CommentRepository;
@@ -17,6 +18,7 @@ import edu.ptit.taskmanagement.task.domain.entity.Task;
 import edu.ptit.taskmanagement.task.infrastructure.repository.TaskRepository;
 import edu.ptit.taskmanagement.user.domain.entity.User;
 import edu.ptit.taskmanagement.user.infrastructure.repository.UserRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,19 +37,22 @@ public class CommentService {
     private final UserRepository userRepository;
     private final ProjectPermissionService projectPermissionService;
     private final CommentResponseMapper commentResponseMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     public CommentService(
             CommentRepository commentRepository,
             TaskRepository taskRepository,
             UserRepository userRepository,
             ProjectPermissionService projectPermissionService,
-            CommentResponseMapper commentResponseMapper
+            CommentResponseMapper commentResponseMapper,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.commentRepository = commentRepository;
         this.taskRepository = taskRepository;
         this.userRepository = userRepository;
         this.projectPermissionService = projectPermissionService;
         this.commentResponseMapper = commentResponseMapper;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -64,6 +69,7 @@ public class CommentService {
         ProjectMember member = projectPermissionService.requireRole(task.getProject().getId(), userId, WRITE_ROLES);
         User author = requireUser(userId);
         Comment comment = commentRepository.save(new Comment(task, author, null, request.content().trim()));
+        eventPublisher.publishEvent(new TaskCommentedEvent(taskId, userId, comment.getId()));
         return toResponse(comment, List.of(), member, userId);
     }
 
@@ -88,6 +94,9 @@ public class CommentService {
         Comment reply = commentRepository.save(
                 new Comment(parent.getTask(), requireUser(userId), parent, request.content().trim())
         );
+        eventPublisher.publishEvent(new TaskCommentedEvent(
+                parent.getTask().getId(), userId, reply.getId()
+        ));
         return toResponse(reply, List.of(), member, userId);
     }
 

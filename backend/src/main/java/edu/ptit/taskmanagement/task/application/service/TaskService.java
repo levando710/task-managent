@@ -12,6 +12,8 @@ import edu.ptit.taskmanagement.task.api.dto.TaskResponse;
 import edu.ptit.taskmanagement.task.api.dto.UpdateTaskAssigneeRequest;
 import edu.ptit.taskmanagement.task.api.dto.UpdateTaskRequest;
 import edu.ptit.taskmanagement.task.api.dto.UpdateTaskStatusRequest;
+import edu.ptit.taskmanagement.task.application.event.TaskAssignedEvent;
+import edu.ptit.taskmanagement.task.application.event.TaskStatusChangedEvent;
 import edu.ptit.taskmanagement.task.application.mapper.TaskResponseMapper;
 import edu.ptit.taskmanagement.task.application.port.TaskAttachmentCleanup;
 import edu.ptit.taskmanagement.task.domain.entity.Task;
@@ -25,6 +27,7 @@ import jakarta.persistence.EntityManager;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +46,7 @@ public class TaskService {
     private final TaskWatcherRepository taskWatcherRepository;
     private final EntityManager entityManager;
     private final TaskAttachmentCleanup attachmentCleanup;
+    private final ApplicationEventPublisher eventPublisher;
 
     public TaskService(
             TaskRepository taskRepository,
@@ -50,7 +54,8 @@ public class TaskService {
             ProjectPermissionService projectPermissionService,
             TaskWatcherRepository taskWatcherRepository,
             EntityManager entityManager,
-            TaskAttachmentCleanup attachmentCleanup
+            TaskAttachmentCleanup attachmentCleanup,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.taskRepository = taskRepository;
         this.taskResponseMapper = taskResponseMapper;
@@ -58,6 +63,7 @@ public class TaskService {
         this.taskWatcherRepository = taskWatcherRepository;
         this.entityManager = entityManager;
         this.attachmentCleanup = attachmentCleanup;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -138,6 +144,7 @@ public class TaskService {
         if (task.getStatus() == request.status()) {
             return toResponse(task, userId);
         }
+        TaskStatus previousStatus = task.getStatus();
         Set<TaskStatus> allowedTransitions = task.allowedTransitions();
         if (!task.transitionTo(request.status())) {
             throw new UnprocessableEntityException(
@@ -146,7 +153,9 @@ public class TaskService {
                     Map.of("allowedTransitions", allowedTransitions)
             );
         }
-        return toResponse(taskRepository.saveAndFlush(task), userId);
+        taskRepository.saveAndFlush(task);
+        eventPublisher.publishEvent(new TaskStatusChangedEvent(taskId, userId, previousStatus, task.getStatus()));
+        return toResponse(task, userId);
     }
 
     @Transactional
@@ -154,12 +163,16 @@ public class TaskService {
         Task task = requireTask(taskId);
         requireWriteRole(task, userId);
         requireCurrentVersion(task, request.version());
+        Long previousAssigneeId = task.getAssigneeId();
         ProjectMember assignee = request.assigneeId() == null
                 ? null
                 : projectPermissionService.requireMember(task.getProject().getId(), request.assigneeId());
         task.assignTo(assignee);
         taskRepository.saveAndFlush(task);
         entityManager.refresh(task);
+        if (request.assigneeId() != null && !request.assigneeId().equals(previousAssigneeId)) {
+            eventPublisher.publishEvent(new TaskAssignedEvent(taskId, userId, request.assigneeId()));
+        }
         return toResponse(task, userId);
     }
 

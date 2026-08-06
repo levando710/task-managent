@@ -1082,6 +1082,9 @@ stop
 - Chỉ gửi cho user vẫn thuộc Project.
 - Listener chạy sau commit.
 
+- Listener email chạy bất đồng bộ trên bounded executor; lỗi của một recipient được log và không chặn recipient khác.
+- SMTP dùng `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`; link trong email dùng `FRONTEND_URL`.
+
 ---
 
 # 17. Realtime
