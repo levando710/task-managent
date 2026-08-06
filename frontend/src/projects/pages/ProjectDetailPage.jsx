@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Form, Link, useLoaderData, useNavigate, useParams, useRevalidator, useSearchParams } from 'react-router-dom'
 import { RoutePath } from '../../routes/routePath'
+import { MemberSection } from '../../members/components/MemberSection'
 import { MarkdownContent } from '../../shared/components/MarkdownContent'
 import { taskApi } from '../../tasks/api/taskApi'
 import { TaskCard } from '../../tasks/components/TaskCard'
@@ -16,7 +17,7 @@ import { formatProjectDate } from '../utils/projectDate'
 export function ProjectDetailPage() {
   const { projectId } = useParams()
   const navigate = useNavigate()
-  const { project, taskPage } = useLoaderData()
+  const { project, taskPage, members } = useLoaderData()
   const revalidator = useRevalidator()
   const [searchParams, setSearchParams] = useSearchParams()
   const [isEditOpen, setIsEditOpen] = useState(false)
@@ -88,6 +89,13 @@ export function ProjectDetailPage() {
             )}
           </div>
         </div>
+
+        <MemberSection
+          projectId={projectId}
+          initialMembers={members}
+          canManage={isOwner}
+          onCurrentMemberChanged={() => revalidator.revalidate()}
+        />
 
         <section className="task-workstream" aria-labelledby="task-workstream-title">
           <div className="task-workstream__header">

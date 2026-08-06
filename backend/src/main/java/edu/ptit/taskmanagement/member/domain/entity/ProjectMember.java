@@ -59,6 +59,10 @@ public class ProjectMember {
         this.role = role;
     }
 
+    public void changeRole(ProjectRole role) {
+        this.role = role;
+    }
+
     @PrePersist
     void onCreate() {
         this.createdAt = Instant.now();

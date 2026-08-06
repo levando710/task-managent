@@ -834,8 +834,11 @@ Status chỉ thay đổi qua endpoint riêng:
 | DELETE | `/api/v1/projects/{projectId}`                  | Owner         |
 | GET    | `/api/v1/projects/{projectId}/members`          | Member        |
 | POST   | `/api/v1/projects/{projectId}/members`          | Owner         |
-| PATCH  | `/api/v1/projects/{projectId}/members/{userId}` | Owner         |
+| PATCH  | `/api/v1/projects/{projectId}/members/{userId}/role` | Owner    |
 | DELETE | `/api/v1/projects/{projectId}/members/{userId}` | Owner         |
+
+- Thêm member bằng email đã đăng ký; không tạo invitation record riêng.
+- Thao tác đổi role/xóa member khóa Project trong transaction và từ chối nếu làm mất Owner cuối cùng.
 
 ## 11.4 Task
 
