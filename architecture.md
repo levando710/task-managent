@@ -900,6 +900,10 @@ Thứ tự mặc định: `createdAt DESC, id DESC`.
 | GET    | `/api/v1/attachments/{id}/download`  | Member       |
 | DELETE | `/api/v1/attachments/{id}`           | Owner/Editor |
 
+- `POST` nhận multipart field `file`; tối đa 10 MB và 5 attachment trên mỗi Task.
+- Chỉ nhận JPG/JPEG, PNG, PDF và DOCX; metadata nằm trong MySQL, nội dung nằm trong bucket MinIO.
+- Xóa Task hoặc Project phải xóa object trong MinIO trước khi xóa metadata để không tạo orphan object.
+
 ## 11.7 Notification
 
 | Method | Endpoint                          | Quyền              |

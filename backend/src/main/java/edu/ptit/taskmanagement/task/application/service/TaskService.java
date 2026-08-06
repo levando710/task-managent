@@ -13,6 +13,7 @@ import edu.ptit.taskmanagement.task.api.dto.UpdateTaskAssigneeRequest;
 import edu.ptit.taskmanagement.task.api.dto.UpdateTaskRequest;
 import edu.ptit.taskmanagement.task.api.dto.UpdateTaskStatusRequest;
 import edu.ptit.taskmanagement.task.application.mapper.TaskResponseMapper;
+import edu.ptit.taskmanagement.task.application.port.TaskAttachmentCleanup;
 import edu.ptit.taskmanagement.task.domain.entity.Task;
 import edu.ptit.taskmanagement.task.domain.entity.TaskWatcher;
 import edu.ptit.taskmanagement.task.domain.enums.TaskPriority;
@@ -41,19 +42,22 @@ public class TaskService {
     private final ProjectPermissionService projectPermissionService;
     private final TaskWatcherRepository taskWatcherRepository;
     private final EntityManager entityManager;
+    private final TaskAttachmentCleanup attachmentCleanup;
 
     public TaskService(
             TaskRepository taskRepository,
             TaskResponseMapper taskResponseMapper,
             ProjectPermissionService projectPermissionService,
             TaskWatcherRepository taskWatcherRepository,
-            EntityManager entityManager
+            EntityManager entityManager,
+            TaskAttachmentCleanup attachmentCleanup
     ) {
         this.taskRepository = taskRepository;
         this.taskResponseMapper = taskResponseMapper;
         this.projectPermissionService = projectPermissionService;
         this.taskWatcherRepository = taskWatcherRepository;
         this.entityManager = entityManager;
+        this.attachmentCleanup = attachmentCleanup;
     }
 
     @Transactional
@@ -179,6 +183,7 @@ public class TaskService {
     public void delete(Long taskId, Long userId) {
         Task task = requireTask(taskId);
         requireWriteRole(task, userId);
+        attachmentCleanup.deleteAllForTask(taskId);
         taskRepository.delete(task);
     }
 

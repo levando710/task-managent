@@ -3,6 +3,7 @@ import { Link, useLoaderData, useNavigate } from 'react-router-dom'
 import { buildProjectDetailPath, RoutePath } from '../../routes/routePath'
 import { ProjectRole } from '../../projects/constants/projectRole'
 import { CommentSection } from '../../comments/components/CommentSection'
+import { AttachmentSection } from '../../attachments/components/AttachmentSection'
 import { MarkdownContent } from '../../shared/components/MarkdownContent'
 import { useToast } from '../../shared/toast/useToast'
 import { taskApi } from '../api/taskApi'
@@ -14,7 +15,7 @@ import { TaskStatusTransitions, TaskTransitionLabel } from '../constants/taskTra
 import { getTaskError } from '../utils/taskError'
 
 export function TaskDetailPage() {
-  const { task: loadedTask, project, comments, members } = useLoaderData()
+  const { task: loadedTask, project, comments, members, attachments } = useLoaderData()
   const navigate = useNavigate()
   const { showToast } = useToast()
   const [task, setTask] = useState(loadedTask)
@@ -143,6 +144,8 @@ export function TaskDetailPage() {
             )) : <p>View-only access</p>}
           </div>
         </section>
+
+        <AttachmentSection taskId={task.id} initialAttachments={attachments} canWrite={canWrite} />
 
         <CommentSection taskId={task.id} initialComments={comments} canWrite={canWrite} />
       </section>

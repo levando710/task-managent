@@ -11,6 +11,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.time.Instant;
 import java.util.Map;
@@ -18,6 +19,22 @@ import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<ErrorResponse> handleMaxUploadSize(
+            MaxUploadSizeExceededException exception,
+            HttpServletRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                .body(new ErrorResponse(
+                        Instant.now(),
+                        HttpStatus.PAYLOAD_TOO_LARGE.value(),
+                        "ATTACHMENT_TOO_LARGE",
+                        "Attachment cannot exceed 10 MB",
+                        request.getRequestURI(),
+                        Map.of()
+                ));
+    }
+
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ErrorResponse> handleApiException(ApiException exception, HttpServletRequest request) {
         // Các lỗi nghiệp vụ đã được chuẩn hóa ở service layer sẽ đi qua nhánh này để trả đúng status/code cho frontend.

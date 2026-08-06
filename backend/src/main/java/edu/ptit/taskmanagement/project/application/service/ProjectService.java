@@ -1,5 +1,6 @@
 package edu.ptit.taskmanagement.project.application.service;
 
+
 import edu.ptit.taskmanagement.common.exception.UnauthorizedException;
 import edu.ptit.taskmanagement.member.application.service.ProjectPermissionService;
 import edu.ptit.taskmanagement.member.domain.entity.ProjectMember;
@@ -9,6 +10,7 @@ import edu.ptit.taskmanagement.project.api.dto.CreateProjectRequest;
 import edu.ptit.taskmanagement.project.api.dto.ProjectResponse;
 import edu.ptit.taskmanagement.project.api.dto.UpdateProjectRequest;
 import edu.ptit.taskmanagement.project.application.mapper.ProjectResponseMapper;
+import edu.ptit.taskmanagement.project.application.port.ProjectAttachmentCleanup;
 import edu.ptit.taskmanagement.project.domain.entity.Project;
 import edu.ptit.taskmanagement.project.infrastructure.repository.ProjectRepository;
 import edu.ptit.taskmanagement.task.infrastructure.repository.TaskRepository;
@@ -30,6 +32,7 @@ public class ProjectService {
     private final ProjectResponseMapper projectResponseMapper;
     private final ProjectPermissionService projectPermissionService;
     private final TaskRepository taskRepository;
+    private final ProjectAttachmentCleanup attachmentCleanup;
 
     public ProjectService(
             ProjectRepository projectRepository,
@@ -37,7 +40,8 @@ public class ProjectService {
             UserRepository userRepository,
             ProjectResponseMapper projectResponseMapper,
             ProjectPermissionService projectPermissionService,
-            TaskRepository taskRepository
+            TaskRepository taskRepository,
+            ProjectAttachmentCleanup attachmentCleanup
     ) {
         this.projectRepository = projectRepository;
         this.projectMemberRepository = projectMemberRepository;
@@ -45,6 +49,7 @@ public class ProjectService {
         this.projectResponseMapper = projectResponseMapper;
         this.projectPermissionService = projectPermissionService;
         this.taskRepository = taskRepository;
+        this.attachmentCleanup = attachmentCleanup;
     }
 
     @Transactional
@@ -89,6 +94,7 @@ public class ProjectService {
         Project project = owner.getProject();
 
         // Xóa theo thứ tự phụ thuộc để không vi phạm khóa ngoại của Project.
+        attachmentCleanup.deleteAllForProject(projectId);
         taskRepository.deleteAllByProjectId(projectId);
         projectMemberRepository.deleteAllByProjectId(projectId);
         projectRepository.delete(project);
