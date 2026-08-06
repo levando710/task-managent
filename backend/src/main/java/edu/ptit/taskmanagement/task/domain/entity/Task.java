@@ -1,6 +1,7 @@
 package edu.ptit.taskmanagement.task.domain.entity;
 
 import edu.ptit.taskmanagement.common.domain.entity.BaseTimeEntity;
+import edu.ptit.taskmanagement.member.domain.entity.ProjectMember;
 import edu.ptit.taskmanagement.project.domain.entity.Project;
 import edu.ptit.taskmanagement.task.domain.enums.TaskPriority;
 import edu.ptit.taskmanagement.task.domain.enums.TaskStatus;
@@ -15,6 +16,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinColumns;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
@@ -31,7 +33,8 @@ import java.util.Set;
         name = "tasks",
         indexes = {
                 @Index(name = "idx_tasks_project_status_priority", columnList = "project_id, status, priority"),
-                @Index(name = "idx_tasks_project_created", columnList = "project_id, created_at, id")
+                @Index(name = "idx_tasks_project_created", columnList = "project_id, created_at, id"),
+                @Index(name = "idx_tasks_project_assignee", columnList = "project_id, assignee_id")
         }
 )
 public class Task extends BaseTimeEntity {
@@ -46,6 +49,26 @@ public class Task extends BaseTimeEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "project_id", nullable = false)
     private Project project;
+
+    @Column(name = "assignee_id")
+    private Long assigneeId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumns({
+            @JoinColumn(
+                    name = "project_id",
+                    referencedColumnName = "project_id",
+                    insertable = false,
+                    updatable = false
+            ),
+            @JoinColumn(
+                    name = "assignee_id",
+                    referencedColumnName = "user_id",
+                    insertable = false,
+                    updatable = false
+            )
+    })
+    private ProjectMember assignee;
 
     @Column(nullable = false, length = TaskConstraints.TITLE_MAX_LENGTH)
     private String title;
@@ -77,6 +100,10 @@ public class Task extends BaseTimeEntity {
         this.title = title;
         this.description = description;
         this.priority = priority;
+    }
+
+    public void assignTo(ProjectMember assignee) {
+        this.assigneeId = assignee == null ? null : assignee.getUser().getId();
     }
 
     private boolean canTransitionTo(TaskStatus nextStatus) {

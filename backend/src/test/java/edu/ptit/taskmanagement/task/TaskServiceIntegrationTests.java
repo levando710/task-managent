@@ -8,11 +8,13 @@ import edu.ptit.taskmanagement.common.exception.UnprocessableEntityException;
 import edu.ptit.taskmanagement.member.domain.entity.ProjectMember;
 import edu.ptit.taskmanagement.member.domain.enums.ProjectRole;
 import edu.ptit.taskmanagement.member.infrastructure.repository.ProjectMemberRepository;
+import edu.ptit.taskmanagement.member.application.service.ProjectMemberService;
 import edu.ptit.taskmanagement.project.api.dto.CreateProjectRequest;
 import edu.ptit.taskmanagement.project.api.dto.ProjectResponse;
 import edu.ptit.taskmanagement.project.application.service.ProjectService;
 import edu.ptit.taskmanagement.task.api.dto.CreateTaskRequest;
 import edu.ptit.taskmanagement.task.api.dto.TaskResponse;
+import edu.ptit.taskmanagement.task.api.dto.UpdateTaskAssigneeRequest;
 import edu.ptit.taskmanagement.task.api.dto.UpdateTaskRequest;
 import edu.ptit.taskmanagement.task.api.dto.UpdateTaskStatusRequest;
 import edu.ptit.taskmanagement.task.application.service.TaskService;
@@ -45,6 +47,9 @@ class TaskServiceIntegrationTests {
 
     @Autowired
     private ProjectMemberRepository projectMemberRepository;
+
+    @Autowired
+    private ProjectMemberService projectMemberService;
 
     @Autowired
     private TaskRepository taskRepository;
@@ -294,6 +299,58 @@ class TaskServiceIntegrationTests {
         assertThat(secondPage.totalElements()).isEqualTo(2);
         assertThat(secondPage.totalPages()).isEqualTo(2);
         assertThat(secondPage.content()).extracting(TaskResponse::id).containsExactly(inProgress.id());
+    }
+
+    @Test
+    void ownerCanAssignProjectMemberButNotOutsider() {
+        User owner = createUser("assignee-owner@example.com");
+        User editor = createUser("assignee-editor@example.com");
+        User outsider = createUser("assignee-outsider@example.com");
+        ProjectResponse project = createProject(owner, "Assignment project");
+        addMember(project.id(), owner.getId(), editor, ProjectRole.EDITOR);
+        TaskResponse task = taskService.create(
+                project.id(), owner.getId(),
+                new CreateTaskRequest("Assigned task", null, TaskPriority.HIGH)
+        );
+
+        TaskResponse assigned = taskService.updateAssignee(
+                task.id(), owner.getId(),
+                new UpdateTaskAssigneeRequest(editor.getId(), task.version())
+        );
+
+        assertThat(assigned.assigneeId()).isEqualTo(editor.getId());
+        assertThat(assigned.assigneeEmail()).isEqualTo(editor.getEmail());
+        assertThatThrownBy(() -> taskService.updateAssignee(
+                task.id(), owner.getId(),
+                new UpdateTaskAssigneeRequest(outsider.getId(), assigned.version())
+        )).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> projectMemberService.remove(project.id(), editor.getId(), owner.getId()))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("Unassign");
+    }
+
+    @Test
+    void everyMemberCanWatchAndUnwatchTaskIdempotently() {
+        User owner = createUser("watch-owner@example.com");
+        User viewer = createUser("watch-viewer@example.com");
+        ProjectResponse project = createProject(owner, "Watch project");
+        addMember(project.id(), owner.getId(), viewer, ProjectRole.VIEWER);
+        TaskResponse task = taskService.create(
+                project.id(), owner.getId(),
+                new CreateTaskRequest("Watched task", null, TaskPriority.MEDIUM)
+        );
+
+        taskService.watch(task.id(), viewer.getId());
+        taskService.watch(task.id(), viewer.getId());
+        TaskResponse watched = taskService.findById(task.id(), viewer.getId());
+        taskService.unwatch(task.id(), viewer.getId());
+        taskService.unwatch(task.id(), viewer.getId());
+        TaskResponse unwatched = taskService.findById(task.id(), viewer.getId());
+
+        assertThat(watched.watchedByCurrentUser()).isTrue();
+        assertThat(watched.watcherCount()).isEqualTo(1);
+        assertThat(unwatched.watchedByCurrentUser()).isFalse();
+        assertThat(unwatched.watcherCount()).isZero();
     }
 
     private ProjectResponse createProject(User owner, String name) {

@@ -7,19 +7,21 @@ import { MarkdownContent } from '../../shared/components/MarkdownContent'
 import { useToast } from '../../shared/toast/useToast'
 import { taskApi } from '../api/taskApi'
 import { DeleteTaskDialog } from '../components/DeleteTaskDialog'
+import { TaskCollaborationPanel } from '../components/TaskCollaborationPanel'
 import { TaskFormPanel } from '../components/TaskFormPanel'
 import { TaskStatusLabel } from '../constants/taskStatus'
 import { TaskStatusTransitions, TaskTransitionLabel } from '../constants/taskTransitions'
 import { getTaskError } from '../utils/taskError'
 
 export function TaskDetailPage() {
-  const { task: loadedTask, project, comments } = useLoaderData()
+  const { task: loadedTask, project, comments, members } = useLoaderData()
   const navigate = useNavigate()
   const { showToast } = useToast()
   const [task, setTask] = useState(loadedTask)
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const [pendingStatus, setPendingStatus] = useState(null)
+  const [pendingCollaboration, setPendingCollaboration] = useState(null)
 
   const updateTask = async (changes) => {
     const { data } = await taskApi.update(task.id, changes)
@@ -43,6 +45,34 @@ export function TaskDetailPage() {
   const deleteTask = async () => {
     await taskApi.delete(task.id)
     navigate(buildProjectDetailPath(task.projectId), { replace: true })
+  }
+
+  const updateAssignee = async (assigneeId) => {
+    setPendingCollaboration('assignee')
+    try {
+      const { data } = await taskApi.updateAssignee(task.id, assigneeId, task.version)
+      setTask(data)
+      showToast(data.assigneeEmail ? `Task assigned to ${data.assigneeEmail}.` : 'Task is now unassigned.')
+    } catch (error) {
+      showToast(getTaskError(error).message, 'error')
+    } finally {
+      setPendingCollaboration(null)
+    }
+  }
+
+  const toggleWatch = async () => {
+    setPendingCollaboration('watch')
+    try {
+      if (task.watchedByCurrentUser) await taskApi.unwatch(task.id)
+      else await taskApi.watch(task.id)
+      const { data } = await taskApi.findById(task.id)
+      setTask(data)
+      showToast(data.watchedByCurrentUser ? 'You are watching this task.' : 'You stopped watching this task.')
+    } catch (error) {
+      showToast(getTaskError(error).message, 'error')
+    } finally {
+      setPendingCollaboration(null)
+    }
   }
 
   const nextStatuses = TaskStatusTransitions[task.status]
@@ -80,6 +110,15 @@ export function TaskDetailPage() {
         </div>
         <h1>{task.title}</h1>
         <MarkdownContent source={task.description || 'No description provided for this task.'} />
+
+        <TaskCollaborationPanel
+          task={task}
+          members={members}
+          canAssign={canWrite}
+          pendingAction={pendingCollaboration}
+          onAssigneeChange={updateAssignee}
+          onToggleWatch={toggleWatch}
+        />
 
         <section className="task-transition-rail" aria-labelledby="task-transition-title">
           <div>

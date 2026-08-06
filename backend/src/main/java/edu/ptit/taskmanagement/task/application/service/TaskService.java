@@ -9,21 +9,28 @@ import edu.ptit.taskmanagement.member.domain.entity.ProjectMember;
 import edu.ptit.taskmanagement.member.domain.enums.ProjectRole;
 import edu.ptit.taskmanagement.task.api.dto.CreateTaskRequest;
 import edu.ptit.taskmanagement.task.api.dto.TaskResponse;
+import edu.ptit.taskmanagement.task.api.dto.UpdateTaskAssigneeRequest;
 import edu.ptit.taskmanagement.task.api.dto.UpdateTaskRequest;
 import edu.ptit.taskmanagement.task.api.dto.UpdateTaskStatusRequest;
 import edu.ptit.taskmanagement.task.application.mapper.TaskResponseMapper;
 import edu.ptit.taskmanagement.task.domain.entity.Task;
+import edu.ptit.taskmanagement.task.domain.entity.TaskWatcher;
 import edu.ptit.taskmanagement.task.domain.enums.TaskPriority;
 import edu.ptit.taskmanagement.task.domain.enums.TaskStatus;
 import edu.ptit.taskmanagement.task.infrastructure.repository.TaskRepository;
+import edu.ptit.taskmanagement.task.infrastructure.repository.TaskWatcherCount;
+import edu.ptit.taskmanagement.task.infrastructure.repository.TaskWatcherRepository;
+import jakarta.persistence.EntityManager;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class TaskService {
@@ -32,15 +39,21 @@ public class TaskService {
     private final TaskRepository taskRepository;
     private final TaskResponseMapper taskResponseMapper;
     private final ProjectPermissionService projectPermissionService;
+    private final TaskWatcherRepository taskWatcherRepository;
+    private final EntityManager entityManager;
 
     public TaskService(
             TaskRepository taskRepository,
             TaskResponseMapper taskResponseMapper,
-            ProjectPermissionService projectPermissionService
+            ProjectPermissionService projectPermissionService,
+            TaskWatcherRepository taskWatcherRepository,
+            EntityManager entityManager
     ) {
         this.taskRepository = taskRepository;
         this.taskResponseMapper = taskResponseMapper;
         this.projectPermissionService = projectPermissionService;
+        this.taskWatcherRepository = taskWatcherRepository;
+        this.entityManager = entityManager;
     }
 
     @Transactional
@@ -52,7 +65,7 @@ public class TaskService {
                 normalizeDescription(request.description()),
                 request.priority()
         );
-        return taskResponseMapper.toResponse(taskRepository.save(task));
+        return taskResponseMapper.toResponse(taskRepository.save(task), 0, false);
     }
 
     @Transactional(readOnly = true)
@@ -71,13 +84,25 @@ public class TaskService {
                 size,
                 Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
         );
-        Page<TaskResponse> result = taskRepository.search(
+        Page<Task> tasks = taskRepository.search(
                 projectId,
                 normalizeKeyword(keyword),
                 status,
                 priority,
                 pageRequest
-        ).map(taskResponseMapper::toResponse);
+        );
+        if (tasks.isEmpty()) {
+            return PageResponse.from(tasks.map(task -> taskResponseMapper.toResponse(task, 0, false)));
+        }
+        List<Long> taskIds = tasks.getContent().stream().map(Task::getId).toList();
+        Map<Long, Long> watcherCounts = taskWatcherRepository.countByTaskIds(taskIds).stream()
+                .collect(Collectors.toMap(TaskWatcherCount::getTaskId, TaskWatcherCount::getWatcherCount));
+        Set<Long> watchedTaskIds = Set.copyOf(taskWatcherRepository.findWatchedTaskIds(userId, taskIds));
+        Page<TaskResponse> result = tasks.map(task -> taskResponseMapper.toResponse(
+                task,
+                watcherCounts.getOrDefault(task.getId(), 0L),
+                watchedTaskIds.contains(task.getId())
+        ));
         return PageResponse.from(result);
     }
 
@@ -85,7 +110,7 @@ public class TaskService {
     public TaskResponse findById(Long taskId, Long userId) {
         Task task = requireTask(taskId);
         requireMember(task, userId);
-        return taskResponseMapper.toResponse(task);
+        return toResponse(task, userId);
     }
 
     @Transactional
@@ -98,7 +123,7 @@ public class TaskService {
                 normalizeDescription(request.description()),
                 request.priority()
         );
-        return taskResponseMapper.toResponse(taskRepository.saveAndFlush(task));
+        return toResponse(taskRepository.saveAndFlush(task), userId);
     }
 
     @Transactional
@@ -107,7 +132,7 @@ public class TaskService {
         requireWriteRole(task, userId);
         requireCurrentVersion(task, request.version());
         if (task.getStatus() == request.status()) {
-            return taskResponseMapper.toResponse(task);
+            return toResponse(task, userId);
         }
         Set<TaskStatus> allowedTransitions = task.allowedTransitions();
         if (!task.transitionTo(request.status())) {
@@ -117,7 +142,37 @@ public class TaskService {
                     Map.of("allowedTransitions", allowedTransitions)
             );
         }
-        return taskResponseMapper.toResponse(taskRepository.saveAndFlush(task));
+        return toResponse(taskRepository.saveAndFlush(task), userId);
+    }
+
+    @Transactional
+    public TaskResponse updateAssignee(Long taskId, Long userId, UpdateTaskAssigneeRequest request) {
+        Task task = requireTask(taskId);
+        requireWriteRole(task, userId);
+        requireCurrentVersion(task, request.version());
+        ProjectMember assignee = request.assigneeId() == null
+                ? null
+                : projectPermissionService.requireMember(task.getProject().getId(), request.assigneeId());
+        task.assignTo(assignee);
+        taskRepository.saveAndFlush(task);
+        entityManager.refresh(task);
+        return toResponse(task, userId);
+    }
+
+    @Transactional
+    public void watch(Long taskId, Long userId) {
+        Task task = requireTask(taskId);
+        ProjectMember member = projectPermissionService.requireMember(task.getProject().getId(), userId);
+        if (!taskWatcherRepository.existsByTaskIdAndUserId(taskId, userId)) {
+            taskWatcherRepository.save(new TaskWatcher(task, member.getUser()));
+        }
+    }
+
+    @Transactional
+    public void unwatch(Long taskId, Long userId) {
+        Task task = requireTask(taskId);
+        projectPermissionService.requireMember(task.getProject().getId(), userId);
+        taskWatcherRepository.deleteByTaskIdAndUserId(taskId, userId);
     }
 
     @Transactional
@@ -148,6 +203,14 @@ public class TaskService {
                     "Task was updated by another request; reload it before saving"
             );
         }
+    }
+
+    private TaskResponse toResponse(Task task, Long userId) {
+        return taskResponseMapper.toResponse(
+                task,
+                taskWatcherRepository.countByTaskId(task.getId()),
+                taskWatcherRepository.existsByTaskIdAndUserId(task.getId(), userId)
+        );
     }
 
     private String normalizeDescription(String description) {

@@ -12,6 +12,10 @@ public record TaskResponse(
         String description,
         TaskStatus status,
         TaskPriority priority,
+        Long assigneeId,
+        String assigneeEmail,
+        long watcherCount,
+        boolean watchedByCurrentUser,
         Long version,
         Instant createdAt,
         Instant updatedAt

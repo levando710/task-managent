@@ -14,8 +14,10 @@ import edu.ptit.taskmanagement.member.domain.enums.ProjectRole;
 import edu.ptit.taskmanagement.member.infrastructure.repository.ProjectMemberRepository;
 import edu.ptit.taskmanagement.project.domain.entity.Project;
 import edu.ptit.taskmanagement.project.infrastructure.repository.ProjectRepository;
+import edu.ptit.taskmanagement.task.infrastructure.repository.TaskRepository;
 import edu.ptit.taskmanagement.user.domain.entity.User;
 import edu.ptit.taskmanagement.user.infrastructure.repository.UserRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +32,7 @@ public class ProjectMemberService {
     private final ProjectMemberRepository projectMemberRepository;
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
+    private final TaskRepository taskRepository;
     private final ProjectPermissionService projectPermissionService;
     private final ProjectMemberResponseMapper responseMapper;
 
@@ -37,12 +40,14 @@ public class ProjectMemberService {
             ProjectMemberRepository projectMemberRepository,
             ProjectRepository projectRepository,
             UserRepository userRepository,
+            TaskRepository taskRepository,
             ProjectPermissionService projectPermissionService,
             ProjectMemberResponseMapper responseMapper
     ) {
         this.projectMemberRepository = projectMemberRepository;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
+        this.taskRepository = taskRepository;
         this.projectPermissionService = projectPermissionService;
         this.responseMapper = responseMapper;
     }
@@ -92,7 +97,22 @@ public class ProjectMemberService {
         lockProjectAndRequireOwner(projectId, currentUserId);
         ProjectMember member = requireMember(projectId, userId);
         requireAnotherOwnerWhenRemovingOwnerRole(projectId, member, null);
-        projectMemberRepository.delete(member);
+        if (taskRepository.existsByProjectIdAndAssigneeId(projectId, userId)) {
+            throw assignedTaskConflict();
+        }
+        try {
+            projectMemberRepository.delete(member);
+            projectMemberRepository.flush();
+        } catch (DataIntegrityViolationException exception) {
+            throw assignedTaskConflict();
+        }
+    }
+
+    private ConflictException assignedTaskConflict() {
+        return new ConflictException(
+                "PROJECT_MEMBER_HAS_ASSIGNED_TASKS",
+                "Unassign this member's tasks before removing them"
+        );
     }
 
     private Project lockProjectAndRequireOwner(Long projectId, Long currentUserId) {

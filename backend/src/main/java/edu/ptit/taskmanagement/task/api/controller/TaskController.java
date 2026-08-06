@@ -5,6 +5,7 @@ import edu.ptit.taskmanagement.common.config.OpenApiConfig;
 import edu.ptit.taskmanagement.common.security.AuthenticatedUser;
 import edu.ptit.taskmanagement.task.api.dto.CreateTaskRequest;
 import edu.ptit.taskmanagement.task.api.dto.TaskResponse;
+import edu.ptit.taskmanagement.task.api.dto.UpdateTaskAssigneeRequest;
 import edu.ptit.taskmanagement.task.api.dto.UpdateTaskRequest;
 import edu.ptit.taskmanagement.task.api.dto.UpdateTaskStatusRequest;
 import edu.ptit.taskmanagement.task.application.service.TaskService;
@@ -93,6 +94,33 @@ public class TaskController {
             @Valid @RequestBody UpdateTaskStatusRequest request
     ) {
         return ResponseEntity.ok(taskService.updateStatus(taskId, currentUser.id(), request));
+    }
+
+    @PatchMapping("/tasks/{taskId}/assignee")
+    public ResponseEntity<TaskResponse> updateAssignee(
+            @PathVariable Long taskId,
+            @AuthenticationPrincipal AuthenticatedUser currentUser,
+            @Valid @RequestBody UpdateTaskAssigneeRequest request
+    ) {
+        return ResponseEntity.ok(taskService.updateAssignee(taskId, currentUser.id(), request));
+    }
+
+    @PostMapping("/tasks/{taskId}/watch")
+    public ResponseEntity<Void> watch(
+            @PathVariable Long taskId,
+            @AuthenticationPrincipal AuthenticatedUser currentUser
+    ) {
+        taskService.watch(taskId, currentUser.id());
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/tasks/{taskId}/watch")
+    public ResponseEntity<Void> unwatch(
+            @PathVariable Long taskId,
+            @AuthenticationPrincipal AuthenticatedUser currentUser
+    ) {
+        taskService.unwatch(taskId, currentUser.id());
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/tasks/{taskId}")

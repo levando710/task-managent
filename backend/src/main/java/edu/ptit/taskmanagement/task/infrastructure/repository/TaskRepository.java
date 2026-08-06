@@ -6,12 +6,15 @@ import edu.ptit.taskmanagement.task.domain.enums.TaskStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 
 public interface TaskRepository extends JpaRepository<Task, Long> {
+    boolean existsByProjectIdAndAssigneeId(Long projectId, Long assigneeId);
+
     @Query("""
             select task
             from Task task
@@ -22,6 +25,7 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
               and (:status is null or task.status = :status)
               and (:priority is null or task.priority = :priority)
             """)
+    @EntityGraph(attributePaths = {"assignee", "assignee.user"})
     Page<Task> search(
             @Param("projectId") Long projectId,
             @Param("keyword") String keyword,
