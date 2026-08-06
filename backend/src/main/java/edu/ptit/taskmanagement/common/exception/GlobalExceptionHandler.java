@@ -24,10 +24,10 @@ public class GlobalExceptionHandler {
             MaxUploadSizeExceededException exception,
             HttpServletRequest request
     ) {
-        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
                 .body(new ErrorResponse(
                         Instant.now(),
-                        HttpStatus.PAYLOAD_TOO_LARGE.value(),
+                        HttpStatus.CONTENT_TOO_LARGE.value(),
                         "ATTACHMENT_TOO_LARGE",
                         "Attachment cannot exceed 10 MB",
                         request.getRequestURI(),

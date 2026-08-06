@@ -82,7 +82,12 @@ class PhaseOneApiIntegrationTests {
                 .andExpect(jsonPath("$.paths").isMap())
                 .andExpect(jsonPath("$.paths['/api/v1/auth/login']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/projects/{projectId}/tasks']").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/tasks/{taskId}/comments']").exists());
+                .andExpect(jsonPath("$.paths['/api/v1/tasks/{taskId}/comments']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/projects/{projectId}/members']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/tasks/{taskId}/assignee']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/tasks/{taskId}/watch']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/tasks/{taskId}/attachments']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/attachments/{attachmentId}/download']").exists());
     }
 
     @Test
