@@ -1,0 +1,26 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+backend/.env
+
+# Runtime logs
+*.log
+logs/
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+target/
+
+# IDE/editor files
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# Local workspace artifacts
+db-backups/
+worktrees/
